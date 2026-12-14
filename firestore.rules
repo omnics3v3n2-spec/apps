@@ -1,0 +1,221 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidPlatformTrack(track) {
+      return track is string && track in ['ANDROID', 'CHROMEOS', 'EDGEOS', 'SERVO'];
+    }
+
+    function isValidAuditTrack(track) {
+      return track is string && track in ['ANDROID', 'CHROMEOS', 'EDGEOS', 'SERVO', 'SYSTEM'];
+    }
+
+    // 1. TrustGate validation helper
+    function isValidTrustGate(data) {
+      return data.userId is string && data.userId == request.auth.uid && data.userId.size() <= 128 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.description is string && data.description.size() <= 1000 &&
+             isValidPlatformTrack(data.platformTrack) &&
+             data.status is string && data.status in ['OPTIMAL_LOCKED', 'UNLOCKED_REVIEW', 'NONOPTIMAL_BLOCKED', 'REMEDIATED'] &&
+             data.optimalityScore is int && data.optimalityScore >= 0 && data.optimalityScore <= 100 &&
+             data.policyThreshold is int && data.policyThreshold >= 0 && data.policyThreshold <= 100 &&
+             data.tamperSealed is bool &&
+             data.linkedEndpointId is string && data.linkedEndpointId.size() <= 128 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // 2. FeatureFlagGate validation helper
+    function isValidFeatureFlagGate(data) {
+      return data.userId is string && data.userId == request.auth.uid && data.userId.size() <= 128 &&
+             data.key is string && data.key.size() >= 1 && data.key.size() <= 100 &&
+             data.label is string && data.label.size() >= 1 && data.label.size() <= 120 &&
+             isValidPlatformTrack(data.platformTrack) &&
+             data.stage is string && data.stage in ['DRAFT', 'CANARY', 'STAGED', 'LOCKED', 'KILLED'] &&
+             data.enabled is bool &&
+             data.killSwitchActive is bool &&
+             data.linkedGateId is string && data.linkedGateId.size() <= 128 &&
+             data.notes is string && data.notes.size() <= 600 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // 3. ResearchEndpoint validation helper
+    function isValidResearchEndpoint(data) {
+      return data.userId is string && data.userId == request.auth.uid && data.userId.size() <= 128 &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+             data.url is string && data.url.size() >= 8 && data.url.size() <= 500 && data.url.matches('^https://.*') &&
+             isValidPlatformTrack(data.platformTrack) &&
+             data.baselineSha256 is string && data.baselineSha256.size() <= 128 &&
+             data.lastObservedSha256 is string && data.lastObservedSha256.size() <= 128 &&
+             data.lastHttpStatus is int && data.lastHttpStatus >= 0 && data.lastHttpStatus <= 999 &&
+             data.lastLatencyMs is int && data.lastLatencyMs >= 0 && data.lastLatencyMs <= 600000 &&
+             data.probeStatus is string && data.probeStatus in ['UNPROBED', 'VERIFIED', 'DRIFT_DETECTED', 'ERROR'] &&
+             data.aiInitVerdict is string && data.aiInitVerdict in ['PENDING', 'APPROVED', 'FLAGGED', 'BLOCKED'] &&
+             data.aiInitSummary is string && data.aiInitSummary.size() <= 1200 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // 4. RemediationConcern validation helper
+    function isValidRemediationConcern(data) {
+      return data.userId is string && data.userId == request.auth.uid && data.userId.size() <= 128 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 140 &&
+             data.summary is string && data.summary.size() <= 1500 &&
+             data.severity is string && data.severity in ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'] &&
+             data.status is string && data.status in ['OPEN', 'MITIGATING', 'VERIFIED', 'CLOSED'] &&
+             isValidPlatformTrack(data.platformTrack) &&
+             data.linkedEntityId is string && data.linkedEntityId.size() <= 128 &&
+             data.playbookSteps is list && data.playbookSteps.size() <= 30 &&
+             (data.playbookSteps.size() == 0 || data.playbookSteps[0] is string) &&
+             data.completedStepIndices is list && data.completedStepIndices.size() <= 30 &&
+             (data.completedStepIndices.size() == 0 || data.completedStepIndices[0] is int) &&
+             data.aiGenerated is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // 5. AuditLedgerEntry validation helper (append-only)
+    function isValidAuditLedgerEntry(data) {
+      return data.userId is string && data.userId == request.auth.uid && data.userId.size() <= 128 &&
+             data.sequenceIndex is int && data.sequenceIndex >= 0 && data.sequenceIndex <= 100000000 &&
+             data.actionType is string && data.actionType in ['GENESIS', 'GATE_LOCKED', 'GATE_UNLOCKED', 'KILL_SWITCH', 'ENDPOINT_PROBED', 'DRIFT_ALERT', 'AI_TRIAGE', 'CONCERN_REMEDIATED', 'MANIFEST_IMPORTED', 'FLAG_UPDATED'] &&
+             data.targetLabel is string && data.targetLabel.size() >= 1 && data.targetLabel.size() <= 160 &&
+             isValidAuditTrack(data.platformTrack) &&
+             data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 1000 &&
+             data.previousHash is string && data.previousHash.size() >= 1 && data.previousHash.size() <= 128 &&
+             data.entryHash is string && data.entryHash.size() == 64 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    match /users/{userId} {
+      // Per-user TrustGates
+      match /trustgates/{gateId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(gateId);
+        allow create: if isOwner(userId) &&
+                         isValidId(gateId) &&
+                         incoming().keys().hasAll(['userId', 'title', 'description', 'platformTrack', 'status', 'optimalityScore', 'policyThreshold', 'tamperSealed', 'linkedEndpointId', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'description', 'platformTrack', 'status', 'optimalityScore', 'policyThreshold', 'tamperSealed', 'linkedEndpointId', 'createdAt', 'updatedAt']) &&
+                         isValidTrustGate(incoming());
+        allow update: if isOwner(userId) &&
+                         isValidId(gateId) &&
+                         isValidTrustGate(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt && (
+                           // Action: Seal or unlock policy state
+                           incoming().diff(existing()).affectedKeys().hasOnly(['status', 'tamperSealed', 'updatedAt']) ||
+                           // Action: Promote/rollback track or apply AI triage score update
+                           incoming().diff(existing()).affectedKeys().hasOnly(['platformTrack', 'status', 'optimalityScore', 'policyThreshold', 'tamperSealed', 'description', 'updatedAt'])
+                         );
+        allow delete: if isOwner(userId) && isValidId(gateId);
+      }
+
+      // Per-user Feature Flags & Kill-Switches
+      match /feature_flags/{flagId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(flagId);
+        allow create: if isOwner(userId) &&
+                         isValidId(flagId) &&
+                         incoming().keys().hasAll(['userId', 'key', 'label', 'platformTrack', 'stage', 'enabled', 'killSwitchActive', 'linkedGateId', 'notes', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'key', 'label', 'platformTrack', 'stage', 'enabled', 'killSwitchActive', 'linkedGateId', 'notes', 'createdAt', 'updatedAt']) &&
+                         isValidFeatureFlagGate(incoming());
+        allow update: if isOwner(userId) &&
+                         isValidId(flagId) &&
+                         isValidFeatureFlagGate(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt && (
+                           // Action: Toggle enabled or promote stage
+                           incoming().diff(existing()).affectedKeys().hasOnly(['stage', 'enabled', 'killSwitchActive', 'platformTrack', 'notes', 'updatedAt']) ||
+                           // Action: Emergency kill-switch trip
+                           (incoming().killSwitchActive == true && incoming().enabled == false && incoming().stage == 'KILLED' &&
+                            incoming().diff(existing()).affectedKeys().hasOnly(['stage', 'enabled', 'killSwitchActive', 'notes', 'updatedAt']))
+                         );
+        allow delete: if isOwner(userId) && isValidId(flagId);
+      }
+
+      // Per-user Research Endpoints
+      match /endpoints/{endpointId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(endpointId);
+        allow create: if isOwner(userId) &&
+                         isValidId(endpointId) &&
+                         incoming().keys().hasAll(['userId', 'name', 'url', 'platformTrack', 'baselineSha256', 'lastObservedSha256', 'lastHttpStatus', 'lastLatencyMs', 'probeStatus', 'aiInitVerdict', 'aiInitSummary', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'name', 'url', 'platformTrack', 'baselineSha256', 'lastObservedSha256', 'lastHttpStatus', 'lastLatencyMs', 'probeStatus', 'aiInitVerdict', 'aiInitSummary', 'createdAt', 'updatedAt']) &&
+                         isValidResearchEndpoint(incoming());
+        allow update: if isOwner(userId) &&
+                         isValidId(endpointId) &&
+                         isValidResearchEndpoint(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt && (
+                           // Action: Record live HTTP probe & SHA-256 digest
+                           incoming().diff(existing()).affectedKeys().hasOnly(['baselineSha256', 'lastObservedSha256', 'lastHttpStatus', 'lastLatencyMs', 'probeStatus', 'updatedAt']) ||
+                           // Action: Record Moderated AI Init verdict
+                           incoming().diff(existing()).affectedKeys().hasOnly(['aiInitVerdict', 'aiInitSummary', 'updatedAt'])
+                         );
+        allow delete: if isOwner(userId) && isValidId(endpointId);
+      }
+
+      // Per-user Remediation Concerns (Terminal state locked once CLOSED)
+      match /concerns/{concernId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(concernId);
+        allow create: if isOwner(userId) &&
+                         isValidId(concernId) &&
+                         incoming().keys().hasAll(['userId', 'title', 'summary', 'severity', 'status', 'platformTrack', 'linkedEntityId', 'playbookSteps', 'completedStepIndices', 'aiGenerated', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'summary', 'severity', 'status', 'platformTrack', 'linkedEntityId', 'playbookSteps', 'completedStepIndices', 'aiGenerated', 'createdAt', 'updatedAt']) &&
+                         isValidRemediationConcern(incoming());
+        allow update: if isOwner(userId) &&
+                         isValidId(concernId) &&
+                         isValidRemediationConcern(incoming()) &&
+                         existing().status != 'CLOSED' &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt && (
+                           // Action: Toggle playbook checklist steps & status transition
+                           incoming().diff(existing()).affectedKeys().hasOnly(['completedStepIndices', 'status', 'updatedAt']) ||
+                           // Action: Append Gemini AI generated remediation playbook steps
+                           incoming().diff(existing()).affectedKeys().hasOnly(['playbookSteps', 'completedStepIndices', 'aiGenerated', 'status', 'updatedAt'])
+                         );
+        allow delete: if isOwner(userId) && isValidId(concernId);
+      }
+
+      // Per-user Tamper-Evident Audit Ledger (STRICTLY APPEND-ONLY)
+      match /audit_ledger/{entryId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(entryId);
+        allow create: if isOwner(userId) &&
+                         isValidId(entryId) &&
+                         incoming().keys().hasAll(['userId', 'sequenceIndex', 'actionType', 'targetLabel', 'platformTrack', 'summary', 'previousHash', 'entryHash', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'sequenceIndex', 'actionType', 'targetLabel', 'platformTrack', 'summary', 'previousHash', 'entryHash', 'createdAt']) &&
+                         isValidAuditLedgerEntry(incoming());
+        allow update, delete: if false;
+      }
+    }
+  }
+}

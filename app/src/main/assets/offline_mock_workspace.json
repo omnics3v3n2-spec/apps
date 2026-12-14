@@ -1,0 +1,280 @@
+{
+  "schemaVersion": "1.0",
+  "mode": "OFFLINE_MOCK_LOCAL_JSON",
+  "trustgates": [
+    {
+      "id": "gate_android_attest",
+      "title": "Android App Check & Keystore Gate",
+      "description": "Enforces Play Integrity attestation, TLS 1.3 pinning, and non-tampered SHA-256 release manifests before downstream promotion.",
+      "platformTrack": "ANDROID",
+      "status": "OPTIMAL_LOCKED",
+      "optimalityScore": 96,
+      "policyThreshold": 85,
+      "tamperSealed": true,
+      "linkedEndpointId": "ep_light_clover"
+    },
+    {
+      "id": "gate_chromeos_arc",
+      "title": "ChromeOS ARC++ Bridge Isolation",
+      "description": "Validates dual-pane window sandboxing and ChromeOS verified boot policy headers across Android container boundaries.",
+      "platformTrack": "CHROMEOS",
+      "status": "OPTIMAL_LOCKED",
+      "optimalityScore": 91,
+      "policyThreshold": 85,
+      "tamperSealed": true,
+      "linkedEndpointId": "ep_light_clover"
+    },
+    {
+      "id": "gate_edgeos_patch",
+      "title": "EdgeOS Telemetry Envelope Policy",
+      "description": "Pending remediation: optimistic fallback timeout exceeds 400ms budget and CSP nonce enforcement is disabled on staging edge nodes.",
+      "platformTrack": "EDGEOS",
+      "status": "NONOPTIMAL_BLOCKED",
+      "optimalityScore": 68,
+      "policyThreshold": 85,
+      "tamperSealed": false,
+      "linkedEndpointId": "ep_tulip_wind"
+    },
+    {
+      "id": "gate_servo_render",
+      "title": "Servo WebRender Memory Guard",
+      "description": "Audits parallel layout thread isolation and prevents unverified script injection into embedded Servo runtime frames.",
+      "platformTrack": "SERVO",
+      "status": "UNLOCKED_REVIEW",
+      "optimalityScore": 84,
+      "policyThreshold": 82,
+      "tamperSealed": false,
+      "linkedEndpointId": "ep_tulip_wind"
+    }
+  ],
+  "feature_flags": [
+    {
+      "id": "flag_sovereign_seal",
+      "key": "fairchild.sovereign.hash_chain_strict",
+      "label": "Strict Hash-Chain Enforcement",
+      "platformTrack": "ANDROID",
+      "stage": "LOCKED",
+      "enabled": true,
+      "killSwitchActive": false,
+      "linkedGateId": "gate_android_attest",
+      "notes": "Verified across Android 15/16 release candidates."
+    },
+    {
+      "id": "flag_chromeos_rail",
+      "key": "fairchild.chromeos.adaptive_rail_sync",
+      "label": "ChromeOS Dual-Pane Policy Sync",
+      "platformTrack": "CHROMEOS",
+      "stage": "STAGED",
+      "enabled": true,
+      "killSwitchActive": false,
+      "linkedGateId": "gate_chromeos_arc",
+      "notes": "Staged for Chromebook Plus fleet validation."
+    },
+    {
+      "id": "flag_edgeos_fastpath",
+      "key": "fairchild.edgeos.zero_copy_ingress",
+      "label": "EdgeOS Zero-Copy Ingress Fastpath",
+      "platformTrack": "EDGEOS",
+      "stage": "CANARY",
+      "enabled": true,
+      "killSwitchActive": false,
+      "linkedGateId": "gate_edgeos_patch",
+      "notes": "Monitor tail latency; ready for emergency kill-switch if drift persists."
+    },
+    {
+      "id": "flag_servo_gpu_fence",
+      "key": "fairchild.servo.webrender_gpu_fence",
+      "label": "Servo GPU Fence Strict Barrier",
+      "platformTrack": "SERVO",
+      "stage": "DRAFT",
+      "enabled": false,
+      "killSwitchActive": false,
+      "linkedGateId": "gate_servo_render",
+      "notes": "Awaiting optimality sign-off before canary promotion."
+    }
+  ],
+  "endpoints": [
+    {
+      "id": "ep_light_clover",
+      "name": "Light Clover Delta Opal",
+      "url": "https://light-clover-delta-opal.grok.me/",
+      "platformTrack": "ANDROID",
+      "baselineSha256": "4f8b92c1e07a3d5f19b2e8c4a610d3f7b92e1a4c8d7f0b3e5a1c2d4e6f8091a2",
+      "lastObservedSha256": "4f8b92c1e07a3d5f19b2e8c4a610d3f7b92e1a4c8d7f0b3e5a1c2d4e6f8091a2",
+      "lastHttpStatus": 200,
+      "lastLatencyMs": 118,
+      "probeStatus": "VERIFIED",
+      "aiInitVerdict": "APPROVED",
+      "aiInitSummary": "Offline JSON Baseline: TLS 1.3 headers, immutable CSP directives, and SHA-256 payload digest match sealed Android/ChromeOS trustgate expectations."
+    },
+    {
+      "id": "ep_tulip_wind",
+      "name": "Tulip Wind Polar Trail",
+      "url": "https://tulip-wind-polar-trail.grok.me/",
+      "platformTrack": "EDGEOS",
+      "baselineSha256": "8c3e17a9b420f6d1e5c8a2f4b709d1e3a5c7f901b2d4e6a8c0f2b4d6e8a01357",
+      "lastObservedSha256": "9d4f28b0c531e7e2f6d9b305c81ae2f4b6d80a12c3e5f7b9d103c5e7f9b12468",
+      "lastHttpStatus": 200,
+      "lastLatencyMs": 284,
+      "probeStatus": "DRIFT_DETECTED",
+      "aiInitVerdict": "FLAGGED",
+      "aiInitSummary": "Offline JSON Baseline: Payload SHA-256 diverged from sealed baseline. Recommend auditing script integrity and locking EdgeOS fastpath before sandbox launch."
+    }
+  ],
+  "concerns": [
+    {
+      "id": "concern_edge_drift",
+      "title": "EdgeOS Sandbox SHA-256 Fingerprint Drift",
+      "summary": "Tulip Wind Polar Trail returned a payload digest that deviates from the sealed baseline hash during canary staging.",
+      "severity": "CRITICAL",
+      "status": "OPEN",
+      "platformTrack": "EDGEOS",
+      "linkedEntityId": "ep_tulip_wind",
+      "playbookSteps": [
+        "Compare observed SHA-256 digest against signed release build manifest",
+        "Inspect Content-Security-Policy and Strict-Transport-Security headers",
+        "Engage EdgeOS Zero-Copy Ingress kill-switch if unauthorized mutation confirmed",
+        "Re-seal endpoint baseline after verified patch rollout"
+      ],
+      "completedStepIndices": [0],
+      "aiGenerated": false
+    },
+    {
+      "id": "concern_servo_threshold",
+      "title": "Servo Memory Guard Optimality Margin Narrow",
+      "summary": "Servo WebRender Memory Guard scores 84/100 against an 82 threshold, leaving minimal margin for shader compiler regressions.",
+      "severity": "MEDIUM",
+      "status": "MITIGATING",
+      "platformTrack": "SERVO",
+      "linkedEntityId": "gate_servo_render",
+      "playbookSteps": [
+        "Enable GPU fence barrier telemetry in Servo draft stage",
+        "Verify frame memory ceiling remains below 192 MB on tablet layouts",
+        "Seal Servo trustgate once optimality score reaches >= 90"
+      ],
+      "completedStepIndices": [0, 1],
+      "aiGenerated": false
+    },
+    {
+      "id": "concern_android_cert_audit",
+      "title": "Quarterly Keystore & App Check Rotation Check",
+      "summary": "Routine verification that SHA-256 signing fingerprints and App Check providers align across debug and release builds.",
+      "severity": "LOW",
+      "status": "VERIFIED",
+      "platformTrack": "ANDROID",
+      "linkedEntityId": "gate_android_attest",
+      "playbookSteps": [
+        "Confirm debug and upload certificate fingerprints in release ledger",
+        "Verify synchronous App Check token initialization before UI mount"
+      ],
+      "completedStepIndices": [0, 1],
+      "aiGenerated": false
+    }
+  ],
+  "audit_ledger_seeds": [
+    {
+      "id": "ledger_0000",
+      "sequenceIndex": 0,
+      "actionType": "GENESIS",
+      "targetLabel": "Fairchild Protiot Offline Vault",
+      "platformTrack": "SYSTEM",
+      "summary": "Initialized offline mock workspace from bundled local JSON ledger with zero external API calls."
+    },
+    {
+      "id": "ledger_0001",
+      "sequenceIndex": 1,
+      "actionType": "GATE_LOCKED",
+      "targetLabel": "Android App Check & Keystore Gate",
+      "platformTrack": "ANDROID",
+      "summary": "Sealed trustgate at optimality 96/100 (threshold 85) with cryptographic tamper lock."
+    },
+    {
+      "id": "ledger_0002",
+      "sequenceIndex": 2,
+      "actionType": "DRIFT_ALERT",
+      "targetLabel": "Tulip Wind Polar Trail",
+      "platformTrack": "EDGEOS",
+      "summary": "Observed SHA-256 digest diverged from baseline 8c3e17a9...; flagged for moderated remediation."
+    }
+  ],
+  "mock_probes": {
+    "https://light-clover-delta-opal.grok.me/": {
+      "httpStatus": 200,
+      "latencyMs": 94,
+      "observedSha256": "4f8b92c1e07a3d5f19b2e8c4a610d3f7b92e1a4c8d7f0b3e5a1c2d4e6f8091a2",
+      "headersSummary": "strict-transport-security: max-age=63072000; content-security-policy: default-src 'self'; x-fairchild-mock: local-json"
+    },
+    "https://tulip-wind-polar-trail.grok.me/": {
+      "httpStatus": 200,
+      "latencyMs": 241,
+      "observedSha256": "9d4f28b0c531e7e2f6d9b305c81ae2f4b6d80a12c3e5f7b9d103c5e7f9b12468",
+      "headersSummary": "cache-control: no-store; x-frame-options: SAMEORIGIN; x-fairchild-mock: local-json-drift"
+    }
+  },
+  "mock_ai_responses": {
+    "gate_triage_optimal": {
+      "verdict": "APPROVED",
+      "riskScore": 14,
+      "recommendedOptimalityScore": 95,
+      "summary": "[Offline Mock JSON] Policy posture meets sovereign security criteria. Cryptographic seal and platform bounds are optimal with zero blocking regressions.",
+      "findings": [
+        "Optimality margin comfortably clears policy threshold.",
+        "No unauthorized transport or privilege escalation vectors detected in local spec."
+      ],
+      "remediationSteps": [
+        "Maintain tamper seal during downstream patch promotion.",
+        "Re-verify SHA-256 endpoint baseline before ChromeOS/EdgeOS promotion."
+      ]
+    },
+    "gate_triage_nonoptimal": {
+      "verdict": "FLAGGED",
+      "riskScore": 74,
+      "recommendedOptimalityScore": 86,
+      "summary": "[Offline Mock JSON] Nonoptimal configuration detected. Gate should remain blocked until CSP nonce pinning and tail-latency guardrails are remediated.",
+      "findings": [
+        "Current optimality score falls below mandatory policy threshold.",
+        "Linked sandbox endpoint exhibits unresolved SHA-256 fingerprint drift."
+      ],
+      "remediationSteps": [
+        "Lock downstream canary feature flag or trigger emergency kill-switch.",
+        "Audit upstream bundle manifest and pin strict CSP headers.",
+        "Re-run integrity probe and confirm zero hash drift before sealing."
+      ]
+    },
+    "endpoint_init_approved": {
+      "verdict": "APPROVED",
+      "riskScore": 12,
+      "recommendedOptimalityScore": 94,
+      "summary": "[Offline Mock JSON] Pre-flight inspection passed. HTTPS origin, SHA-256 baseline match, and sandbox isolation headers are verified for policy-gated launch.",
+      "findings": [
+        "SHA-256 fingerprint matches sealed baseline.",
+        "Strict HTTPS origin allowlist validated."
+      ],
+      "remediationSteps": [
+        "Proceed with policy-gated sandbox inspection.",
+        "Record periodic integrity probes in the audit ledger."
+      ]
+    },
+    "endpoint_init_flagged": {
+      "verdict": "BLOCKED",
+      "riskScore": 81,
+      "recommendedOptimalityScore": 65,
+      "summary": "[Offline Mock JSON] Pre-flight inspection blocked automatic sandbox launch due to active SHA-256 drift. Review concern playbook or apply audited override.",
+      "findings": [
+        "Observed payload hash diverges from sealed baseline.",
+        "Elevated latency spike recorded on latest local probe."
+      ],
+      "remediationSteps": [
+        "Inspect diff between baseline and observed deployment artifact.",
+        "Resolve Critical drift concern before re-enabling automatic sandbox launch.",
+        "Re-seal baseline only after signed release confirmation."
+      ]
+    },
+    "playbook_steps_default": [
+      "[Mock Playbook] Capture deterministic SHA-256 snapshot of affected runtime artifact",
+      "[Mock Playbook] Enforce trustgate tamper lock and block nonoptimal track promotion",
+      "[Mock Playbook] Validate feature-flag kill-switch rollback path across Android -> ChromeOS -> EdgeOS -> Servo",
+      "[Mock Playbook] Record verification evidence and seal audit ledger block"
+    ]
+  }
+}

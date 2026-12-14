@@ -1,6 +1,6 @@
 {
-  "name": "Fairchild TrustAgent",
-  "description": "Security governance console for trustgates, feature-flag kill-switches, SHA-256 endpoint drift probes, moderated AI triage, and offline mock mode.",
+  "name": "Fairchild Protiot",
+  "description": "Fairchild Protiot security governance console for trustgates, feature-flag kill-switches, SHA-256 endpoint drift probes, C2 WAL lineage, iWar vector siege island sim, Accessibility Sentinel, geofenced zones, and moderated Firebase AI audit triage.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

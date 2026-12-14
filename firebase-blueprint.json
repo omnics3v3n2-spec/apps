@@ -1,0 +1,122 @@
+{
+  "entities": {
+    "TrustGate": {
+      "title": "TrustGate",
+      "description": "Cryptographic security trustgate policy controlling optimality thresholds and tamper locks across runtime tracks.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "title": { "type": "string", "description": "Policy gate title (1..120 chars)." },
+        "description": { "type": "string", "description": "Detailed security rationale (0..1000 chars)." },
+        "platformTrack": { "type": "string", "enum": ["ANDROID", "CHROMEOS", "EDGEOS", "SERVO"] },
+        "status": { "type": "string", "enum": ["OPTIMAL_LOCKED", "UNLOCKED_REVIEW", "NONOPTIMAL_BLOCKED", "REMEDIATED"] },
+        "optimalityScore": { "type": "integer", "description": "Current optimality score (0..100)." },
+        "policyThreshold": { "type": "integer", "description": "Minimum required score to lock/promote (0..100)." },
+        "tamperSealed": { "type": "boolean", "description": "Whether the gate is cryptographically sealed against edits." },
+        "linkedEndpointId": { "type": "string", "description": "Optional associated research endpoint document ID." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." }
+      },
+      "required": ["userId", "title", "description", "platformTrack", "status", "optimalityScore", "policyThreshold", "tamperSealed", "linkedEndpointId", "createdAt", "updatedAt"]
+    },
+    "FeatureFlagGate": {
+      "title": "FeatureFlagGate",
+      "description": "Staged feature flag with emergency kill-switch across the Android -> ChromeOS -> EdgeOS -> Servo pipeline.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "key": { "type": "string", "description": "Canonical flag identifier key." },
+        "label": { "type": "string", "description": "Human-readable feature flag name." },
+        "platformTrack": { "type": "string", "enum": ["ANDROID", "CHROMEOS", "EDGEOS", "SERVO"] },
+        "stage": { "type": "string", "enum": ["DRAFT", "CANARY", "STAGED", "LOCKED", "KILLED"] },
+        "enabled": { "type": "boolean", "description": "Whether the feature flag is currently active." },
+        "killSwitchActive": { "type": "boolean", "description": "Whether the emergency kill-switch has tripped." },
+        "linkedGateId": { "type": "string", "description": "Associated TrustGate document ID." },
+        "notes": { "type": "string", "description": "Release staging and kill-switch audit notes." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." }
+      },
+      "required": ["userId", "key", "label", "platformTrack", "stage", "enabled", "killSwitchActive", "linkedGateId", "notes", "createdAt", "updatedAt"]
+    },
+    "ResearchEndpoint": {
+      "title": "ResearchEndpoint",
+      "description": "Monitored HTTPS research sandbox endpoint with SHA-256 fingerprint drift telemetry and moderated AI init verdict.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "name": { "type": "string", "description": "Display label for the endpoint." },
+        "url": { "type": "string", "description": "HTTPS endpoint URL." },
+        "platformTrack": { "type": "string", "enum": ["ANDROID", "CHROMEOS", "EDGEOS", "SERVO"] },
+        "baselineSha256": { "type": "string", "description": "Sealed baseline SHA-256 response digest." },
+        "lastObservedSha256": { "type": "string", "description": "Latest probed SHA-256 response digest." },
+        "lastHttpStatus": { "type": "integer", "description": "Last HTTP response status code." },
+        "lastLatencyMs": { "type": "integer", "description": "Last measured probe latency in milliseconds." },
+        "probeStatus": { "type": "string", "enum": ["UNPROBED", "VERIFIED", "DRIFT_DETECTED", "ERROR"] },
+        "aiInitVerdict": { "type": "string", "enum": ["PENDING", "APPROVED", "FLAGGED", "BLOCKED"] },
+        "aiInitSummary": { "type": "string", "description": "Moderated AI pre-flight verdict summary." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." }
+      },
+      "required": ["userId", "name", "url", "platformTrack", "baselineSha256", "lastObservedSha256", "lastHttpStatus", "lastLatencyMs", "probeStatus", "aiInitVerdict", "aiInitSummary", "createdAt", "updatedAt"]
+    },
+    "RemediationConcern": {
+      "title": "RemediationConcern",
+      "description": "Tracked security or optimality concern with an interactive remediation playbook checklist.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "title": { "type": "string", "description": "Concern title." },
+        "summary": { "type": "string", "description": "Detailed risk explanation." },
+        "severity": { "type": "string", "enum": ["CRITICAL", "HIGH", "MEDIUM", "LOW"] },
+        "status": { "type": "string", "enum": ["OPEN", "MITIGATING", "VERIFIED", "CLOSED"] },
+        "platformTrack": { "type": "string", "enum": ["ANDROID", "CHROMEOS", "EDGEOS", "SERVO"] },
+        "linkedEntityId": { "type": "string", "description": "Linked TrustGate, FeatureFlag, or Endpoint ID." },
+        "playbookSteps": { "type": "array", "description": "Ordered remediation checklist steps." },
+        "completedStepIndices": { "type": "array", "description": "Indices of completed playbook steps." },
+        "aiGenerated": { "type": "boolean", "description": "Whether playbook steps were generated via Gemini AI." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." }
+      },
+      "required": ["userId", "title", "summary", "severity", "status", "platformTrack", "linkedEntityId", "playbookSteps", "completedStepIndices", "aiGenerated", "createdAt", "updatedAt"]
+    },
+    "AuditLedgerEntry": {
+      "title": "AuditLedgerEntry",
+      "description": "Append-only SHA-256 hash-chained audit block recording workspace mutations.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "sequenceIndex": { "type": "integer", "description": "Monotonically increasing ledger block index." },
+        "actionType": { "type": "string", "enum": ["GENESIS", "GATE_LOCKED", "GATE_UNLOCKED", "KILL_SWITCH", "ENDPOINT_PROBED", "DRIFT_ALERT", "AI_TRIAGE", "CONCERN_REMEDIATED", "MANIFEST_IMPORTED", "FLAG_UPDATED"] },
+        "targetLabel": { "type": "string", "description": "Name of governed artifact affected." },
+        "platformTrack": { "type": "string", "enum": ["ANDROID", "CHROMEOS", "EDGEOS", "SERVO", "SYSTEM"] },
+        "summary": { "type": "string", "description": "Canonical human-readable summary included in SHA-256 hash." },
+        "previousHash": { "type": "string", "description": "Previous block SHA-256 hash or GENESIS_ROOT." },
+        "entryHash": { "type": "string", "description": "64-char hex SHA-256 digest of this ledger block." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." }
+      },
+      "required": ["userId", "sequenceIndex", "actionType", "targetLabel", "platformTrack", "summary", "previousHash", "entryHash", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/trustgates/{gateId}": {
+      "schema": { "$ref": "#/entities/TrustGate" },
+      "description": "Per-user TrustGate policy locks across Android, ChromeOS, EdgeOS, and Servo."
+    },
+    "/users/{userId}/feature_flags/{flagId}": {
+      "schema": { "$ref": "#/entities/FeatureFlagGate" },
+      "description": "Per-user staged feature flags and emergency kill-switches."
+    },
+    "/users/{userId}/endpoints/{endpointId}": {
+      "schema": { "$ref": "#/entities/ResearchEndpoint" },
+      "description": "Per-user monitored research endpoints with SHA-256 drift baselines."
+    },
+    "/users/{userId}/concerns/{concernId}": {
+      "schema": { "$ref": "#/entities/RemediationConcern" },
+      "description": "Per-user remediation concerns and interactive checklists."
+    },
+    "/users/{userId}/audit_ledger/{entryId}": {
+      "schema": { "$ref": "#/entities/AuditLedgerEntry" },
+      "description": "Per-user append-only SHA-256 hash-chained audit ledger."
+    }
+  }
+}
