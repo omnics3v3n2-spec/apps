@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Golden Star · Fair Star · For Fairchild</title>
+<style>
+  :root {
+    --a-hue: #cbd5e1;
+    --void-hue: #04050a;
+    --b-hue: #d4af37;
+    --muted: #64748b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background-color: var(--void-hue);
+    background-image:
+      radial-gradient(1px 1px at 15% 25%, rgba(255,255,255,0.6) 50%, transparent 100%),
+      radial-gradient(1.5px 1.5px at 72% 18%, rgba(212,175,55,0.7) 50%, transparent 100%),
+      radial-gradient(1px 1px at 42% 68%, rgba(255,255,255,0.4) 50%, transparent 100%),
+      radial-gradient(2px 2px at 85% 75%, rgba(212,175,55,0.5) 50%, transparent 100%),
+      radial-gradient(1px 1px at 28% 88%, rgba(203,213,225,0.5) 50%, transparent 100%),
+      radial-gradient(circle at 50% 28%, rgba(212, 175, 55, 0.14) 0%, rgba(18, 21, 38, 0.45) 38%, transparent 70%),
+      linear-gradient(rgba(212, 175, 55, 0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(212, 175, 55, 0.04) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 48px 48px, 48px 48px;
+    color: var(--a-hue);
+    font-family: 'Courier New', Courier, monospace;
+    min-height: 100vh;
+    padding: 30px 20px 80px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  /* Local App Control Bar */
+  .cockpit-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    justify-content: center;
+    background: rgba(12, 14, 24, 0.75);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(212, 175, 55, 0.35);
+    border-radius: 10px;
+    padding: 10px 18px;
+    margin-bottom: 50px;
+    font-size: 0.78rem;
+  }
+  .cockpit-bar label { display: flex; align-items: center; gap: 6px; color: var(--muted); }
+  .cockpit-bar input[type="color"] {
+    background: none; border: 1px solid rgba(255,255,255,0.2);
+    width: 24px; height: 24px; border-radius: 4px; cursor: pointer;
+  }
+  .cockpit-bar button {
+    background: rgba(212, 175, 55, 0.12);
+    color: var(--b-hue);
+    border: 1px solid rgba(212, 175, 55, 0.45);
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: 0.75rem;
+    cursor: pointer;
+    letter-spacing: 0.08em;
+  }
+  .cockpit-bar button:hover { background: rgba(212, 175, 55, 0.25); }
+  #status { color: var(--b-hue); font-size: 0.72rem; margin-left: 6px; }
+
+  /* Stacked Acrylic Panes */
+  .stack-container {
+    position: relative;
+    width: 520px;
+    height: 310px;
+    margin-bottom: 65px;
+  }
+  .pane {
+    position: absolute;
+    width: 400px;
+    height: 195px;
+    border-radius: 14px;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    letter-spacing: 0.25em;
+  }
+  .pane-1 {
+    top: 0; left: 0; z-index: 4;
+    background: rgba(203, 213, 225, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75);
+    color: var(--a-hue);
+  }
+  .pane-2 {
+    top: 35px; left: 40px; z-index: 3;
+    background: rgba(180, 83, 9, 0.10);
+    border: 1px solid rgba(212, 175, 55, 0.35);
+    box-shadow: 0 25px 60px rgba(0, 0, 0, 0.85);
+    color: var(--b-hue);
+  }
+  .pane-3 {
+    top: 70px; left: 80px; z-index: 2;
+    background: rgba(18, 21, 38, 0.60);
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    box-shadow: 0 30px 70px rgba(0, 0, 0, 0.9);
+    color: var(--a-hue);
+  }
+  .pane-4 {
+    top: 105px; left: 120px; z-index: 1;
+    background: rgba(4, 5, 10, 0.90);
+    border: 1px solid var(--b-hue);
+    box-shadow: 0 0 60px rgba(212, 175, 55, 0.18), 0 40px 80px #000;
+    color: var(--b-hue);
+  }
+  .pane h2 { font-size: 1.15

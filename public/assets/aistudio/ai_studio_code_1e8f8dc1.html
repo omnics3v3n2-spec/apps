@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>The Saga of the Golden Star — Voidhue</title>
+<style>
+  :root {
+    --void: #07080d;
+    --indigo: #121526;
+    --gold: #d4af37;
+    --amber: #b45309;
+    --silver: #cbd5e1;
+    --muted: #64748b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(circle at 50% 20%, #14182b 0%, var(--void) 70%);
+    color: var(--silver);
+    font-family: 'Courier New', Courier, monospace;
+    min-height: 100vh;
+    padding: 60px 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .stack-container {
+    position: relative;
+    width: 520px;
+    height: 320px;
+    margin-bottom: 80px;
+  }
+  .pane {
+    position: absolute;
+    width: 400px;
+    height: 200px;
+    border-radius: 12px;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    letter-spacing: 0.25em;
+    transition: transform 0.4s ease;
+  }
+  .pane-1 {
+    top: 0; left: 0; z-index: 4;
+    background: rgba(203, 213, 225, 0.04);
+    border: 1px solid rgba(203, 213, 225, 0.35);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
+    color: #f8fafc;
+  }
+  .pane-2 {
+    top: 35px; left: 40px; z-index: 3;
+    background: rgba(180, 83, 9, 0.08);
+    border: 1px solid rgba(212, 175, 55, 0.3);
+    box-shadow: 0 25px 60px rgba(0, 0, 0, 0.8);
+    color: var(--gold);
+  }
+  .pane-3 {
+    top: 70px; left: 80px; z-index: 2;
+    background: rgba(18, 21, 38, 0.55);
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    box-shadow: 0 30px 70px rgba(0, 0, 0, 0.9);
+    color: var(--silver);
+  }
+  .pane-4 {
+    top: 105px; left: 120px; z-index: 1;
+    background: rgba(7, 8, 13, 0.88);
+    border: 1px solid rgba(212, 175, 55, 0.65);
+    box-shadow: 0 35px 90px rgba(212, 175, 55, 0.12), 0 40px 80px #000;
+    color: var(--gold);
+  }
+  .pane h2 { font-size: 1.2rem; font-weight: 600; }
+  .pane small { font-size: 0.7rem; color: var(--muted); margin-top: 8px; letter-spacing: 0.15em; }
+  .saga {
+    max-width: 680px;
+    line-height: 1.8;
+    background: rgba(18, 21, 38, 0.45);
+    border: 1px solid rgba(212, 175, 55, 0.25);
+    border-radius: 12px;
+    padding: 40px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8);
+  }
+  .saga h1 {
+    color: var(--gold);
+    font-size: 1.4rem;
+    letter-spacing: 0.15em;
+    margin-bottom: 30px;
+    text-align: center;
+  }
+  .chapter { margin-bottom: 24px; }
+  .chapter h3 { color: #f8fafc; font-size: 0.95rem; margin-bottom: 6px; }
+  .chapter p { color: #94a3b8; font-size: 0.9rem; }
+  .gold { color: var(--gold); }
+  .amber { color: #f59e0b; }

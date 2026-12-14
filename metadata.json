@@ -1,0 +1,6 @@
+{
+  "name": "Fairchild TrustAgent",
+  "description": "Security governance console for trustgates, feature-flag kill-switches, SHA-256 endpoint drift probes, moderated AI triage, and offline mock mode.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
