@@ -18,12 +18,15 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AddAlert
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.BookmarkAdd
+import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.GppMaybe
+import androidx.compose.material.icons.rounded.LocationOff
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -64,8 +67,13 @@ internal fun AuditAiTriageCard(
     error: String?,
     flaggedEventsCount: Int,
     isOfflineMock: Boolean,
+    adminRestricted: Boolean = false,
     onAnalyzeAll: (AuditTriageScope) -> Unit,
+    onQuickInstall: (FlaggedEventRecommendation) -> Unit = {},
+    onQuickInstallAll: () -> Unit = {},
+    onQuickInstallSelected: (Set<Int>) -> Unit = {},
     onCreateConcern: (FlaggedEventRecommendation) -> Unit,
+    onFileConcernsSelected: (Set<Int>) -> Unit = {},
     onSealReport: () -> Unit,
     onClearError: () -> Unit,
     onDismissReport: () -> Unit,
@@ -74,6 +82,8 @@ internal fun AuditAiTriageCard(
     val trustColors = LocalTrustColors.current
     var selectedScope by rememberSaveable { mutableStateOf(AuditTriageScope.ALL_EVENTS) }
     var filedRefs by remember(report) { mutableStateOf<Set<String>>(emptySet()) }
+    var installedRefs by remember(report) { mutableStateOf<Set<String>>(emptySet()) }
+    var selectedEventIndices by remember(report) { mutableStateOf<Set<Int>>(emptySet()) }
 
     val headerAccent = when {
         report?.overallVerdict == AiInitVerdict.BLOCKED -> trustColors.tamper
@@ -267,18 +277,131 @@ internal fun AuditAiTriageCard(
                         )
 
                         if (report.flaggedEvents.isNotEmpty()) {
-                            Text(
-                                text = "FLAGGED SECURITY EVENTS (${report.flaggedEvents.size})",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "FLAGGED SECURITY EVENTS (${report.flaggedEvents.size})",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    if (selectedEventIndices.isNotEmpty()) {
+                                        TelemetryPill(text = "${selectedEventIndices.size} SELECTED", color = MaterialTheme.colorScheme.primary)
+                                    }
+                                    OutlinedButton(
+                                        onClick = {
+                                            selectedEventIndices = if (selectedEventIndices.size == report.flaggedEvents.size) {
+                                                emptySet()
+                                            } else {
+                                                report.flaggedEvents.indices.toSet()
+                                            }
+                                        },
+                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                                        modifier = Modifier.testTag("audit_ai_select_all_button")
+                                    ) {
+                                        Text(
+                                            text = if (selectedEventIndices.size == report.flaggedEvents.size) "Deselect All" else "Select All",
+                                            style = MaterialTheme.typography.labelSmall
+                                        )
+                                    }
+                                }
+                            }
+
+                            if (selectedEventIndices.isNotEmpty()) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Button(
+                                        onClick = {
+                                            if (!adminRestricted) {
+                                                selectedEventIndices.forEach { idx ->
+                                                    val rec = report.flaggedEvents.getOrNull(idx)
+                                                    if (rec != null) {
+                                                        installedRefs = installedRefs + "${idx}_${rec.eventRef}"
+                                                    }
+                                                }
+                                            }
+                                            onQuickInstallSelected(selectedEventIndices)
+                                        },
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = if (adminRestricted) trustColors.tamper else MaterialTheme.colorScheme.primary
+                                        ),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .testTag("audit_ai_bulk_quick_install_button"),
+                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = if (adminRestricted) Icons.Rounded.LocationOff else Icons.Rounded.Bolt,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(15.dp)
+                                        )
+                                        Spacer(Modifier.width(4.dp))
+                                        Text(
+                                            text = if (adminRestricted) "Zone Locked" else "Quick Install Selected (${selectedEventIndices.size})",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+
+                                    OutlinedButton(
+                                        onClick = {
+                                            selectedEventIndices.forEach { idx ->
+                                                val rec = report.flaggedEvents.getOrNull(idx)
+                                                if (rec != null) {
+                                                    filedRefs = filedRefs + "${idx}_${rec.eventRef}"
+                                                }
+                                            }
+                                            onFileConcernsSelected(selectedEventIndices)
+                                        },
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .testTag("audit_ai_bulk_file_concerns_button"),
+                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.6f))
+                                    ) {
+                                        Icon(Icons.Rounded.AddAlert, contentDescription = null, modifier = Modifier.size(15.dp))
+                                        Spacer(Modifier.width(4.dp))
+                                        Text(
+                                            text = "File Concerns Selected (${selectedEventIndices.size})",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                            }
+
                             report.flaggedEvents.forEachIndexed { idx, rec ->
                                 val key = "${idx}_${rec.eventRef}"
                                 val alreadyFiled = key in filedRefs
+                                val alreadyInstalled = key in installedRefs
+                                val isSelected = idx in selectedEventIndices
                                 FlaggedEventRecommendationCard(
                                     index = idx,
                                     rec = rec,
                                     alreadyFiled = alreadyFiled,
+                                    alreadyInstalled = alreadyInstalled,
+                                    adminRestricted = adminRestricted,
+                                    isSelected = isSelected,
+                                    onToggleSelect = {
+                                        selectedEventIndices = if (isSelected) {
+                                            selectedEventIndices - idx
+                                        } else {
+                                            selectedEventIndices + idx
+                                        }
+                                    },
+                                    onQuickInstall = {
+                                        if (!adminRestricted) {
+                                            installedRefs = installedRefs + key
+                                        }
+                                        onQuickInstall(rec)
+                                    },
                                     onCreateConcern = {
                                         filedRefs = filedRefs + key
                                         onCreateConcern(rec)
@@ -312,6 +435,47 @@ internal fun AuditAiTriageCard(
                                         )
                                     }
                                 }
+                            }
+                        }
+
+                        if (report.flaggedEvents.isNotEmpty()) {
+                            val pendingInstallCount = report.flaggedEvents.indices.count { i ->
+                                "${i}_${report.flaggedEvents[i].eventRef}" !in installedRefs
+                            }
+                            Button(
+                                onClick = {
+                                    if (!adminRestricted) {
+                                        installedRefs = report.flaggedEvents.mapIndexed { i, r -> "${i}_${r.eventRef}" }.toSet()
+                                    }
+                                    onQuickInstallAll()
+                                },
+                                enabled = pendingInstallCount > 0,
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = if (adminRestricted) trustColors.tamper else MaterialTheme.colorScheme.primary
+                                ),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("audit_ai_quick_install_all_button"),
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
+                            ) {
+                                Icon(
+                                    imageVector = when {
+                                        adminRestricted -> Icons.Rounded.LocationOff
+                                        pendingInstallCount == 0 -> Icons.Rounded.CheckCircle
+                                        else -> Icons.Rounded.Bolt
+                                    },
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    text = when {
+                                        adminRestricted -> "Zone Locked (Quick Install All)"
+                                        pendingInstallCount == 0 -> "All Mitigations Installed"
+                                        else -> "Quick Install All Mitigations ($pendingInstallCount)"
+                                    },
+                                    style = MaterialTheme.typography.labelMedium
+                                )
                             }
                         }
 
@@ -355,6 +519,11 @@ private fun FlaggedEventRecommendationCard(
     index: Int,
     rec: FlaggedEventRecommendation,
     alreadyFiled: Boolean,
+    alreadyInstalled: Boolean,
+    adminRestricted: Boolean,
+    isSelected: Boolean,
+    onToggleSelect: () -> Unit,
+    onQuickInstall: () -> Unit,
     onCreateConcern: () -> Unit
 ) {
     val trustColors = LocalTrustColors.current
@@ -383,13 +552,26 @@ private fun FlaggedEventRecommendationCard(
             modifier = Modifier.padding(10.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                TelemetryPill(text = rec.moderationAction, color = actionColor)
-                TelemetryPill(text = rec.severity, color = severityColor)
-                TelemetryPill(text = rec.platformTrack, color = MaterialTheme.colorScheme.secondary)
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    TelemetryPill(text = rec.moderationAction, color = actionColor)
+                    TelemetryPill(text = rec.severity, color = severityColor)
+                    TelemetryPill(text = rec.platformTrack, color = MaterialTheme.colorScheme.secondary)
+                }
+                FilterChip(
+                    selected = isSelected,
+                    onClick = onToggleSelect,
+                    label = { Text(if (isSelected) "Selected" else "Select", style = MaterialTheme.typography.labelSmall) },
+                    modifier = Modifier.testTag("audit_ai_checkbox_$index")
+                )
             }
 
             Row(
@@ -432,29 +614,69 @@ private fun FlaggedEventRecommendationCard(
                 )
             }
 
-            OutlinedButton(
-                onClick = onCreateConcern,
-                enabled = !alreadyFiled,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("audit_ai_file_concern_$index"),
-                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                border = BorderStroke(
-                    1.dp,
-                    if (alreadyFiled) trustColors.verified.copy(alpha = 0.6f) else actionColor.copy(alpha = 0.6f)
-                )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Icon(
-                    imageVector = if (alreadyFiled) Icons.Rounded.CheckCircle else Icons.Rounded.AddAlert,
-                    contentDescription = null,
-                    modifier = Modifier.size(15.dp),
-                    tint = if (alreadyFiled) trustColors.verified else actionColor
-                )
-                Spacer(Modifier.width(6.dp))
-                Text(
-                    text = if (alreadyFiled) "Remediation Concern Filed" else "File Remediation Concern",
-                    style = MaterialTheme.typography.labelSmall
-                )
+                Button(
+                    onClick = onQuickInstall,
+                    enabled = !alreadyInstalled,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (adminRestricted) trustColors.tamper else actionColor
+                    ),
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("audit_ai_quick_install_$index"),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)
+                ) {
+                    Icon(
+                        imageVector = when {
+                            adminRestricted -> Icons.Rounded.LocationOff
+                            alreadyInstalled -> Icons.Rounded.CheckCircle
+                            else -> Icons.Rounded.Bolt
+                        },
+                        contentDescription = null,
+                        modifier = Modifier.size(15.dp)
+                    )
+                    Spacer(Modifier.width(5.dp))
+                    Text(
+                        text = when {
+                            adminRestricted -> "Zone Locked"
+                            alreadyInstalled -> "Installed"
+                            else -> "Quick Install"
+                        },
+                        style = MaterialTheme.typography.labelSmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                OutlinedButton(
+                    onClick = onCreateConcern,
+                    enabled = !alreadyFiled && !alreadyInstalled,
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("audit_ai_file_concern_$index"),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                    border = BorderStroke(
+                        1.dp,
+                        if (alreadyFiled || alreadyInstalled) trustColors.verified.copy(alpha = 0.6f) else actionColor.copy(alpha = 0.6f)
+                    )
+                ) {
+                    Icon(
+                        imageVector = if (alreadyFiled || alreadyInstalled) Icons.Rounded.CheckCircle else Icons.Rounded.AddAlert,
+                        contentDescription = null,
+                        modifier = Modifier.size(15.dp),
+                        tint = if (alreadyFiled || alreadyInstalled) trustColors.verified else actionColor
+                    )
+                    Spacer(Modifier.width(5.dp))
+                    Text(
+                        text = if (alreadyFiled || alreadyInstalled) "Filed" else "File Concern",
+                        style = MaterialTheme.typography.labelSmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
         }
     }

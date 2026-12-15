@@ -17,9 +17,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.LocationOff
@@ -95,6 +95,7 @@ fun TrustGatesTab(
     onCreateFlag: (String, String, PlatformTrack, FlagStage, String) -> Unit,
     onExecuteGeofenceLockdown: (String, Double?) -> Unit,
     onOpenGeofenceZone: () -> Unit,
+    onQuickAuditTriage: () -> Unit,
     onNotifyBiometricResult: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -278,6 +279,25 @@ fun TrustGatesTab(
                                     modifier = Modifier.testTag("filter_track_${track.name.lowercase()}")
                                 )
                             }
+                        }
+                        OutlinedButton(
+                            onClick = onQuickAuditTriage,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("gates_quick_audit_triage_button"),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.55f))
+                        ) {
+                            Icon(Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                text = if (uiState.isOfflineMock) {
+                                    "Quick Audit AI Triage & Install Mitigations"
+                                } else {
+                                    "Firebase AI Quick Audit Triage & Install"
+                                },
+                                style = MaterialTheme.typography.labelSmall
+                            )
                         }
                     }
                 }
@@ -734,7 +754,7 @@ private fun GateDetailPanel(
                     enabled = gate.trackEnum().previousTrack() != null,
                     modifier = Modifier.weight(1f)
                 ) {
-                    Icon(Icons.Rounded.ArrowBack, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(4.dp))
                     Text("Rollback", style = MaterialTheme.typography.labelSmall)
                 }
@@ -745,7 +765,7 @@ private fun GateDetailPanel(
                 ) {
                     Text("Promote", style = MaterialTheme.typography.labelSmall)
                     Spacer(Modifier.width(4.dp))
-                    Icon(Icons.Rounded.ArrowForward, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, modifier = Modifier.size(16.dp))
                 }
             }
         }

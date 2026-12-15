@@ -28,6 +28,7 @@ import androidx.compose.material.icons.rounded.AddLink
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DataObject
+import androidx.compose.material.icons.rounded.LocationOff
 import androidx.compose.material.icons.rounded.OpenInBrowser
 import androidx.compose.material.icons.rounded.Radar
 import androidx.compose.material.icons.rounded.Security
@@ -60,11 +61,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.crypto.IntegrityEngine
 import com.example.data.model.AiInitVerdict
 import com.example.data.model.PlatformTrack
 import com.example.data.model.ProbeStatus
 import com.example.data.model.ResearchEndpoint
+import com.example.data.services.GeofenceSentinelBus
 import com.example.ui.components.PlatformTrackBadge
 import com.example.ui.components.SectionHeader
 import com.example.ui.components.SovereignBrailleFooter
@@ -87,6 +90,8 @@ fun EndpointsTab(
 ) {
     val context = LocalContext.current
     val trustColors = LocalTrustColors.current
+    val geofenceSnapshot by GeofenceSentinelBus.snapshot.collectAsStateWithLifecycle()
+    val adminRestricted = geofenceSnapshot.isAdminActionRestricted
 
     var sandboxTarget by remember { mutableStateOf<ResearchEndpoint?>(null) }
     var overridePromptTarget by remember { mutableStateOf<ResearchEndpoint?>(null) }
@@ -111,11 +116,24 @@ fun EndpointsTab(
                         OutlinedButton(
                             onClick = { showManifestDialog = true },
                             modifier = Modifier.testTag("import_manifest_button"),
+                            border = BorderStroke(
+                                1.dp,
+                                if (adminRestricted) trustColors.tamper.copy(alpha = 0.65f) else trustColors.hairline
+                            ),
                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
                         ) {
-                            Icon(Icons.Rounded.DataObject, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Icon(
+                                imageVector = if (adminRestricted) Icons.Rounded.LocationOff else Icons.Rounded.DataObject,
+                                contentDescription = null,
+                                tint = if (adminRestricted) trustColors.tamper else MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(16.dp)
+                            )
                             Spacer(Modifier.width(4.dp))
-                            Text("JSON", style = MaterialTheme.typography.labelSmall)
+                            Text(
+                                text = if (adminRestricted) "Zone Locked" else "JSON",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (adminRestricted) trustColors.tamper else MaterialTheme.colorScheme.primary
+                            )
                         }
                         OutlinedButton(
                             onClick = { showAddDialog = true },

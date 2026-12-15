@@ -105,14 +105,15 @@ private fun evaluateDatabaseHealth(uiState: TrustAgentUiState): Pair<Int, List<D
     val checks = mutableListOf<DbIntegrityCheck>()
 
     // 1. Audit Ledger SHA-256 chain continuity
-    val chainValid = uiState.chainReport?.valid ?: true
+    val chainReport = uiState.chainReport
+    val chainValid = chainReport?.valid ?: true
     checks += DbIntegrityCheck(
         id = "chain_continuity",
         title = "SHA-256 Audit Ledger Chain",
         detail = if (chainValid) {
             "All ${uiState.auditLedger.size} append-only blocks verify cleanly from Genesis."
         } else {
-            uiState.chainReport?.message ?: "Broken SHA-256 linkage detected in audit_ledger."
+            chainReport.message.ifBlank { "Broken SHA-256 linkage detected in audit_ledger." }
         },
         severity = ConcernSeverity.CRITICAL,
         track = PlatformTrack.ANDROID,

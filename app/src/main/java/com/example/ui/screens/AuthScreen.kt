@@ -30,7 +30,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CloudOff
-import androidx.compose.material.icons.rounded.Login
+import androidx.compose.material.icons.automirrored.rounded.Login
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.VerifiedUser
@@ -65,9 +65,10 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.credentials.CredentialManager
 import com.example.R
 import com.example.data.firebase.attemptAutoSignIn
+import com.example.data.firebase.createOptionalCredentialManager
+import com.example.data.firebase.isFirebaseAuthAvailable
 import com.example.data.firebase.onGoogleSignInClicked
 import com.example.ui.components.SovereignBrailleFooter
 import com.example.ui.components.TelemetryPill
@@ -81,7 +82,10 @@ fun AuthScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val credentialManager = remember(context) { CredentialManager.create(context) }
+    val credentialManager = remember(context) { createOptionalCredentialManager(context) }
+    val cloudAuthReady = remember(context, credentialManager) {
+        credentialManager != null && isFirebaseAuthAvailable(context)
+    }
     var isLoading by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
@@ -263,7 +267,7 @@ fun AuthScreen(
                                     }
                                 )
                             },
-                            enabled = !isLoading,
+                            enabled = !isLoading && cloudAuthReady,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(50.dp)
@@ -281,7 +285,7 @@ fun AuthScreen(
                                 )
                             } else {
                                 Icon(
-                                    imageVector = Icons.Rounded.Login,
+                                    imageVector = Icons.AutoMirrored.Rounded.Login,
                                     contentDescription = null,
                                     modifier = Modifier.size(18.dp)
                                 )
@@ -339,9 +343,13 @@ fun AuthScreen(
                         }
 
                         Text(
-                            text = "Offline Mock Mode can be toggled ON or OFF anytime in Settings. When enabled, all trustgates, probes, AI triage, and Island Growth Sim run 100% on local JSON with zero API usage.",
+                            text = if (cloudAuthReady) {
+                                "Cloud & hardware caveat: Google Sign-In (Credential Manager), Firestore cloud sync, Firebase AI Logic, Live GPS, and Biometric hardware are optional. Offline Mock Mode runs 100% locally on JSON with zero API or Play Services requirements; release Play Store builds also require your Play App Signing SHA-1 registered in Firebase for Google Sign-In."
+                            } else {
+                                "Google Play Services Credential Manager or Firebase Auth is unavailable on this device. Launch Offline Mock Mode below to run the full console locally with zero API calls."
+                            },
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = if (cloudAuthReady) MaterialTheme.colorScheme.onSurfaceVariant else trustColors.drift
                         )
                     }
                 }

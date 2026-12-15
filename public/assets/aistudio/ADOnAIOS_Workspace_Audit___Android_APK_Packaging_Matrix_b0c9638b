@@ -1,0 +1,30 @@
+,,,,,,,,,,
+,ADOnAIOS Workspace Audit & Android APK Packaging Matrix,,,,,,,,,
+,,,,,,,,,,
+,Total Audited Apps,,Tier 0: Native / APK,,Tier 1: Single-File HTML,,Tier 2: AI Studio / Site / Tarball,,Total Size (KB),Total Size (MB)
+,22,,5,,10,,7,,"152,763",149.18
+,,,,,,,,,,
+,,,,,,,,,,
+,App ID,Application / Project Name,Current Format,Size (KB),Last Modified,Readiness Tier,Recommended Android Chassis,Target Package ID,Offline / C3=null Prep Needed,Drive Source Link
+,APP-01,MORAITH Launcher v0.6.1,Android APK + Tarball,"36,479",2026-11-29,Tier 0: Built APK,Track C: Kotlin Compose + Bridge (:8799/:8787),com.moraith.launcher,Sign release build & add to local F-Droid index,Drive APK
+,APP-02,ADOnAIOS Store v1.0.0,Android APK,"26,612",2026-11-28,Tier 0: Built APK,Track B: Capacitor Store & F-Droid Repo,app.adonaios.store,Promote debug APK to release keystore signing,Drive APK
+,APP-03,ADOnAIOS v1.2 CTT + Inner VPN,Android APK + Capacitor ZIP,"4,354",2026-11-27,Tier 0: Built APK,Track B: Capacitor 8 Offline Static,app.adonaios.preview,Self-contained WebCrypto PBKDF2/AES-GCM; ready for release signing,Drive APK
+,APP-04,ADOnAI Multi-Surface / Landroid Saver v2.0,Kotlin Gradle ZIP,65,2026-12-13,Tier 0: Ready Gradle Project,Track A: Kotlin WebView + DreamService,com.adonai.screensaver,Bundles 5 local HTML surfaces; run gradle assembleRelease + apksigner,Drive ZIP
+,APP-05,ADOnAIOS All-AAB Bundle Archive,ZIP of AABs,"72,935",2026-11-28,Tier 0: Built AABs,Bundletool Universal APK Extraction,app.adonaios.bundle,Run bundletool build-apks --mode=universal for local ADB/F-Droid install,Drive ZIP
+,APP-06,ADOnAIOS Hub (5-Pane Multi-App Suite),Single-File HTML,564,2026-12-13,Tier 1: Completed HTML App,Track B: Capacitor 8 Offline Static,app.adonaios.hub,Inline Atkinson Hyperlegible Google Font CSS for strict offline C3=null,Drive HTML
+,APP-07,COLLIDEIMPACT BLOCK // ETCH.MANIFOLD + SWARM3D,Single-File HTML,65,2026-12-13,Tier 1: Completed HTML App,Track A: Kotlin WebView Flavor,app.adonaios.collideimpact,Zero external CDN dependencies; drop directly into assets/index.html,Drive HTML
+,APP-08,ADOnAI // TACHOLO x PHONE.EDGE Safe Sensor Emit-Scan,Single-File HTML,68,2026-12-13,Tier 1: Completed HTML App,Track B: Capacitor 8 + Sensor Permissions,app.adonaios.phoneedge,Map WebView sensor/audio permissions in AndroidManifest.xml,Drive HTML
+,APP-09,TACHOLO // EMIT - SCAN - PROJECTOR,Single-File HTML,71,2026-12-13,Tier 1: Completed HTML App,Track A: Kotlin WebView Flavor,app.adonaios.tacholo,Deduplicate Dec 13 copies (keep latest 23:24Z); bundle offline assets,Drive HTML
+,APP-10,ETCH.COLLISION // Animation Projection Virtualization,Single-File HTML,50,2026-12-13,Tier 1: Completed HTML App,Track A: Kotlin WebView + DreamService,app.adonaios.etchcollision,Can run standalone or as a DreamService tab inside Multi-Surface APK,Drive HTML
+,APP-11,Virtualized Image Studio Viewer for ETCH.VISUAL,Single-File HTML,31,2026-12-13,Tier 1: Completed HTML App,Track A: Kotlin WebView Flavor,app.adonaios.etchvisual,Enable allowFileAccess/FileProvider for local image loading,Drive HTML
+,APP-12,StreamDeck Universal Video Player,Single-File HTML + Site,67,2026-12-13,Tier 1: Completed HTML App,Track B: Capacitor 8 Media Shell,app.adonaios.streamdeck,Set mediaPlaybackRequiresUserGesture=false & landscape sensor orientation,Drive HTML
+,APP-13,AUTO.SUI // LIFE-RPG AI PROFILE OS,Single-File HTML + Site,63,2026-12-13,Tier 1: Completed HTML App,Track B: Capacitor 8 Offline Static,app.adonaios.autosui,Persist local RPG profile state via IndexedDB / localStorage backup,Drive HTML
+,APP-14,ADOnAIOS // Series E (Phase 0 Gate A) SENTINEL Console,Single-File HTML,87,2026-12-13,Tier 1: Completed HTML App,Track B: Capacitor 8 + Loopback Bridge,app.adonaios.sentinelgate,Replace cdn.tailwindcss.com & Google Fonts with precompiled local CSS; bind 127.0.0.1:8787,Drive HTML
+,APP-15,Acrylic Stack Mobile & VirtualProjection Studio Suite,3 HTML Files,32,2026-12-13,Tier 1: Completed HTML Micro-Suite,Track A: Multi-Tab Kotlin WebView,app.adonaios.acrylicstack,"Combine acrylic-site-mobile, acrylic_stack_projector, and VirtualProjection-Studio-1",Drive HTML
+,APP-16,Adonaios Mainframe Grid Calculator,AI Studio Applet,4,2026-12-14,Tier 2: AI Studio Export Needed,Track B: Capacitor 8 Offline Static,app.adonaios.gridcalc,Export static Vite/HTML bundle from AI Studio; runs QR decomposition 100% client-side,Applet Registry
+,APP-17,Fairchild Pleroma,AI Studio Applet,4,2026-12-14,Tier 2: AI Studio Export Needed,Track B: Capacitor 8 Offline Static,app.adonaios.pleroma,Export Build/Play sand-stack console from AI Studio to static/,Applet Registry
+,APP-18,Golden Fairchild TrustAgent & TrustGate Guardian,AI Studio Applets (2),4,2026-12-13,Tier 2: AI Studio Export Needed,Track B: Capacitor 8 Security Console,app.adonaios.trustagent,Export static build; strip external Gemini API call or gate behind local :8787 relay,Applet Registry
+,APP-19,Geminisland Three.js Acrylic Stack Game,AI Studio Prompt,486,2026-12-14,Tier 2: Prompt Code Extraction,Track A: Kotlin WebGL WebView,app.adonaios.geminisland,Extract Three.js game payload from prompt & bundle local three.module.js,AI Studio Prompt
+,APP-20,Spark & Mull Applets,AI Studio Applets (2),4,2026-12-12,Tier 2: AI Studio Export Needed,Track B: Capacitor 8 Offline Static,app.adonaios.spark,Export static client builds; cache prompt decks locally,Applet Registry
+,APP-21,OmniScrape IDE // ENVIRONS RFSET-111Hz,TXT Source + Google Site,196,2026-12-13,Tier 2: HTML Extraction,Track B: Capacitor 8 Workstation,app.adonaios.omniscrape,Extract clean HTML from OmniScrape TXT/Hub payload; archive 6 older Site drafts,Drive TXT
+,APP-22,ADOnAIOS v3.0 Core + Moraith Monorepo,Source Tarballs (4),"10,522",2026-11-28,Tier 2: Full Monorepo Build,Track C: Gradle Product Flavors,app.adonaios.v3,Unpack moraith-source.tar.gz & adonaios-v3-source.tar.gz; build swarmhud/swarm3d/orbit flavors,Drive Folder

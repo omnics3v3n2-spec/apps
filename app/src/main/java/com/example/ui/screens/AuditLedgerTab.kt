@@ -22,13 +22,14 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.FactCheck
+import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.BookmarkAdd
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.FileDownload
 import androidx.compose.material.icons.rounded.GppBad
 import androidx.compose.material.icons.rounded.HistoryEdu
-import androidx.compose.material.icons.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material.icons.rounded.Terminal
 import androidx.compose.material.icons.rounded.VerifiedUser
@@ -60,7 +61,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.material.icons.rounded.FactCheck
 import androidx.compose.material.icons.rounded.LocationOff
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -106,10 +106,16 @@ fun AuditLedgerTab(
     onAnalyzeAuditLogs: (AuditTriageScope) -> Unit,
     onTriageFlaggedReceipt: (C2WalReceipt) -> Unit,
     onTriageFlaggedLedgerEntry: (AuditLedgerEntry) -> Unit,
+    onQuickInstallRecommendation: (FlaggedEventRecommendation) -> Unit,
+    onQuickInstallAllRecommendations: () -> Unit,
+    onQuickInstallSelectedRecommendations: (Set<Int>) -> Unit = {},
     onCreateConcernFromRecommendation: (FlaggedEventRecommendation) -> Unit,
+    onFileConcernsSelectedRecommendations: (Set<Int>) -> Unit = {},
     onSealAuditAiReport: () -> Unit,
     onClearAuditAiError: () -> Unit,
     onDismissAuditAiReport: () -> Unit,
+    onExportGovernanceReport: () -> Unit,
+    onDismissGovernanceExport: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -165,6 +171,15 @@ fun AuditLedgerTab(
         )
     }
 
+    val govReport = uiState.governanceReport
+    if (govReport != null) {
+        SecurityGovernanceExportDialog(
+            report = govReport,
+            onNotifyAction = onNotifySignedExportAction,
+            onDismiss = onDismissGovernanceExport
+        )
+    }
+
     if (showVerifierDialog) {
         SignedWalVerifierDialog(
             liveLineageRootSha256 = wal.lineageRootSha256,
@@ -185,14 +200,25 @@ fun AuditLedgerTab(
                 title = "C2 Gate Receipts & WAL",
                 subtitle = "Zero-loss fsync Write-Ahead Log, lineage mirror & SHA-256 ledger",
                 trailing = {
-                    Button(
-                        onClick = onVerifyChain,
-                        modifier = Modifier.testTag("verify_chain_button"),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
-                    ) {
-                        Icon(Icons.Rounded.VerifiedUser, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text("Verify All", style = MaterialTheme.typography.labelSmall)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            onClick = onExportGovernanceReport,
+                            modifier = Modifier.testTag("export_gov_report_button"),
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+                        ) {
+                            Icon(Icons.Rounded.FileDownload, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("Gov JSON", style = MaterialTheme.typography.labelSmall)
+                        }
+                        Button(
+                            onClick = onVerifyChain,
+                            modifier = Modifier.testTag("verify_chain_button"),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                        ) {
+                            Icon(Icons.Rounded.VerifiedUser, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("Verify All", style = MaterialTheme.typography.labelSmall)
+                        }
                     }
                 }
             )
@@ -239,8 +265,13 @@ fun AuditLedgerTab(
                 error = uiState.auditAiError,
                 flaggedEventsCount = flaggedEventsCount,
                 isOfflineMock = uiState.isOfflineMock,
+                adminRestricted = adminRestricted,
                 onAnalyzeAll = onAnalyzeAuditLogs,
+                onQuickInstall = onQuickInstallRecommendation,
+                onQuickInstallAll = onQuickInstallAllRecommendations,
+                onQuickInstallSelected = onQuickInstallSelectedRecommendations,
                 onCreateConcern = onCreateConcernFromRecommendation,
+                onFileConcernsSelected = onFileConcernsSelectedRecommendations,
                 onSealReport = onSealAuditAiReport,
                 onClearError = onClearAuditAiError,
                 onDismissReport = onDismissAuditAiReport
@@ -255,7 +286,7 @@ fun AuditLedgerTab(
             ) {
                 LedgerSubView.entries.forEach { tab ->
                     val icon = when (tab) {
-                        LedgerSubView.C2_RECEIPTS -> Icons.Rounded.ReceiptLong
+                        LedgerSubView.C2_RECEIPTS -> Icons.AutoMirrored.Rounded.ReceiptLong
                         LedgerSubView.WAL_JOURNAL -> Icons.Rounded.Terminal
                         LedgerSubView.SHA256_LEDGER -> Icons.Rounded.HistoryEdu
                     }
@@ -750,7 +781,7 @@ private fun WalLineagePostureCard(
                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 7.dp),
                 border = BorderStroke(1.dp, trustColors.verified.copy(alpha = 0.55f))
             ) {
-                Icon(Icons.Rounded.FactCheck, contentDescription = null, tint = trustColors.verified, modifier = Modifier.size(16.dp))
+                Icon(Icons.AutoMirrored.Rounded.FactCheck, contentDescription = null, tint = trustColors.verified, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(6.dp))
                 Text("Import & Verify Signed C2 Receipt JSON", style = MaterialTheme.typography.labelSmall)
             }

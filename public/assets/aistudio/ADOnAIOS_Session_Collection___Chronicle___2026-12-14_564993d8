@@ -1,0 +1,54 @@
+﻿ADOnAIOS // Session Collection & Chronicle — December 14, 2026
+1. Header & Session Metadata
+* Compiled: 2026-12-14 13:22 PST (America/Los_Angeles)
+* Plane Isolation Contract: C1: 127.0.0.1 | C2: catalog.jsonl + Drive Vault | C3: null
+|---|
+   * ADOnAIOS-Session-Collection-2026-12-14.zip (214,275 bytes; Archive SHA-256: 68da1a6a4e04a6a2043ea2293a8b5efd632d11e1e1d6f1e99122a9759d269df3)
+   * ADOnAIOS Workspace Audit & Android APK Packaging Matrix (22-App Inventory & 3-Track Packaging Sheet)
+   * ADOnAIOS-C3Null-Offline-HTML-Bundle.zip (Standalone Zero-CDN HTML Backup)
+2. Conceptual & Architectural Threads Captured
+   * Distress-Signal Stabilization & Moving Positioning Beacon: Reframes involuntary boundary presence from punitive alarm triggers to stabilization fail-safes. Models an active orientation beacon carrying an etch spark bounded by a dead-cell entropy limit (scar-line pattern) navigating dense porous or deep-trench data topologies.
+   * Dual-Mode Entropy Math Grammar (Laser-Welder vs. Animation Engine): Unifies precision control and expressive distortion under one boundary-variance grammar. Tightening tolerance bounds with real-time feedback drives an active corrective control loop (precision laser-welder/cutter tracking); loosening variance bounds turns that same math into fluid stylistic exaggeration for cartoon and projection animation engines (aligning with ETCH.COLLISION).
+   * Sovereign Triad & Reusable Zero-Token Vault Tooling: Anchors state integrity across the governed event spine, SENTINEL one-time approval tickets, and CHRONICLE SHA-256 receipts while replacing repetitive cloud prompt calls with local deterministic utilities.
+3. Workspace Audit & Android APK Packaging Pipeline
+   * Storage Split: Google Drive holds 22 verified application assets totaling 149.18 MB (5 Tier 0 compiled APKs/AABs, 10 Tier 1 single-file HTML/WebGL apps, and 7 Tier 2 AI Studio applets and monorepo tarballs). The remaining ~40 GB workspace resides across OneDrive and local Debian 13 / Windows hosts (build caches, node_modules, .gradle, and OS images).
+   * Track A (Zero-Node Kotlin WebView + DreamService): Uses adonai-a37-multisurface-apk (3).zip (com.adonai.screensaver, compileSdk 34, minSdk 26) for zero-npm single-file HTML/WebGL and Android screensaver APKs.
+   * Track B (Capacitor 8.6.3 Offline Static): Uses adonaios-1.2-source.zip (webDir: static, androidScheme: https) for Vite/AI Studio exports, IndexedDB, and WebCrypto apps.
+   * Track C (Native Kotlin Compose + Gradle Flavors): Uses ADOnAIOS source backups 2026-11-28 (moraith-source.tar.gz) and adonaios-all-aabs.zip for native launchers, :8787 local bridges, and ADOnAIOS Store (app.adonaios.store).
+4. Tablet Hardware, Power-Rail & ADB Recovery Protocol
+   * Hardware PMIC Reset Combos: 15s Power + Volume Down (Samsung / Android), 15s Vol Up then Vol Down then Hold Top Power (modern iPad) or Home + Power (Home-button iPad), and 20s Power hold (Windows Surface EC reset).
+   * 5V Trickle Wake (PD Bypass): Charge deeply depleted tablets on a USB-A-to-USB-C cable for 15 minutes before forcing PMIC reset to bypass stalled USB-C Power Delivery handshakes.
+   * USB VID:PID & ADB Unfreeze: Detect Qualcomm EDL (05c6:9008), Samsung Odin (04e8:685d), Fastboot/Recovery (18d1), cell undervoltage (below 3450 mV), and hung DreamService/launcher windows (mCurrentFocus), recovering touch UI non-destructively via adb shell settings put secure screensaver_enabled 0 and adb shell am start -a android.settings.SETTINGS.
+5. Verified Session Artifact Manifest & SHA-256 Checksums
+Archive Path
+	Size (Bytes)
+	SHA-256 Checksum
+	Functional Role
+	apps/ADOnAIOS-Hub-C3Null.html
+	587,412
+	cdb4e789a5174f2cc17bb7143bc2c17c30e55ea68073901dfb0530324332500b
+	Zero-CDN 5-pane ADOnAIOS Hub with 17,984 B static Tailwind v3.4 CSS inlined in Fleet Desk and Google Fonts stripped
+	apps/Series-E-SENTINEL-Console-C3Null.html
+	106,542
+	fb7a606d779c4ba4d112191f4d62424ad40fdcd09556937b0eb153c281bfae6a
+	Zero-CDN Series E Phase 0 Gate A SENTINEL Promotion Console with 19,522 B static Tailwind v3.4 CSS inlined
+	workbench/adonai-tablet-rescue-workbench.html
+	39,102
+	81c123c213bf33ea63daf618511dd42bf894aa0b86f68d18da77cd8f4cafbfad
+	Offline 4-tab Tablet PMIC Hold Timer, lsusb/adb/dumpsys Analyzer, and C3=null HTML Sanitizer Workbench
+	cli/adonai-tablet-rescue.sh
+	2,135
+	e46786d5e117e75b58588f77c3448d35385d1ca318278f514f2a520e22e1e6b2
+	Debian 13 / Termux USB bus scanner, mDNS ADB port probe, battery rail reader, and UI unfreeze script
+	cli/Invoke-AdonaiTabletRescue.ps1
+	1,105
+	4151c4cd3741e18153eb5b6dbfedf2ac759aa8609fbe215c59370c9fd146359f
+	Windows PnP USB & ADB non-destructive tablet unfreeze PowerShell script
+	catalog.jsonl
+	1,739
+	e2e618a338b4d99a5b7d933ede724f816d2c85e1828eafd65ea5395e2d2d29b5
+	C2 JSONL artifact ledger with SHA-256 receipts
+	SESSION_CHRONICLE_2026-12-14.md
+	4,142
+	da0e0f424597425e10acee838c23dc391e8f1dd4bfc5c3f2928e4ad20ba68e99
+	Portable Markdown chronicle inside the zip archive

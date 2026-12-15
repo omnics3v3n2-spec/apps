@@ -36,6 +36,8 @@ import com.example.data.wal.PreservedLineageSnapshot
 import com.example.data.wal.SignedExportVerificationResult
 import com.example.data.wal.SignedWalExportResult
 import com.example.data.wal.SignedWalExporter
+import com.example.data.wal.SecurityGovernanceReport
+import com.example.data.wal.SecurityGovernanceReportExporter
 import com.example.data.wal.WalLineageMirrorState
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.CancellationException
@@ -108,7 +110,9 @@ data class TrustAgentUiState(
     val isEndpointSweepRunning: Boolean = false,
     val warRoomScenario: WarRoomScenarioResult? = null,
     val warRoomRunning: Boolean = false,
-    val warRoomError: String? = null
+    val warRoomError: String? = null,
+    val governanceReport: SecurityGovernanceReport? = null,
+    val governanceExportInProgress: Boolean = false
 )
 
 class TrustAgentViewModel(
@@ -131,6 +135,7 @@ class TrustAgentViewModel(
     private val _dbAgentState = MutableStateFlow(DbAgentBundle())
     private val _auditAiState = MutableStateFlow(AuditAiBundle())
     private val _signedExportState = MutableStateFlow(SignedExportBundle())
+    private val _governanceExportState = MutableStateFlow(GovernanceExportBundle())
     private val _telemetryState = MutableStateFlow(TelemetryBundle())
     private val _warRoomState = MutableStateFlow(WarRoomBundle())
     private var nextSampleId = 1L
@@ -193,9 +198,10 @@ class TrustAgentViewModel(
         _dbAgentState,
         _auditAiState,
         _telemetryState,
-        _warRoomState
-    ) { dbAgent, auditAi, telemetry, warRoom ->
-        AgentsBundle(dbAgent, auditAi, telemetry, warRoom)
+        _warRoomState,
+        _governanceExportState
+    ) { dbAgent, auditAi, telemetry, warRoom, govExport ->
+        AgentsBundle(dbAgent, auditAi, telemetry, warRoom, govExport)
     }
 
     val uiState: StateFlow<TrustAgentUiState> = combine(
@@ -257,7 +263,9 @@ class TrustAgentViewModel(
             isEndpointSweepRunning = agents.telemetry.sweepRunning,
             warRoomScenario = agents.warRoom.scenario,
             warRoomRunning = agents.warRoom.running,
-            warRoomError = agents.warRoom.error
+            warRoomError = agents.warRoom.error,
+            governanceReport = agents.govExport.result,
+            governanceExportInProgress = agents.govExport.inProgress
         )
     }.stateIn(
         scope = viewModelScope,
@@ -1005,6 +1013,25 @@ class TrustAgentViewModel(
         _signedExportState.value = SignedExportBundle()
     }
 
+    fun generateGovernanceReport() {
+        viewModelScope.launch {
+            _governanceExportState.update { it.copy(inProgress = true) }
+            runCatching {
+                SecurityGovernanceReportExporter.generateReport(uiState.value, currentUserId)
+            }.onSuccess { report ->
+                _governanceExportState.value = GovernanceExportBundle(result = report, inProgress = false)
+                postMessage("Generated Security Governance & Threat JSON Report (${report.threatVectorCount} active vectors).")
+            }.onFailure { err ->
+                _governanceExportState.update { it.copy(inProgress = false) }
+                postMessage("Failed to generate governance report: ${err.localizedMessage}")
+            }
+        }
+    }
+
+    fun dismissGovernanceExport() {
+        _governanceExportState.value = GovernanceExportBundle()
+    }
+
     fun notifySignedExportAction(message: String) {
         postMessage(message)
     }
@@ -1120,7 +1147,7 @@ class TrustAgentViewModel(
         viewModelScope.launch {
             var sealedCount = 0
             var killedCount = 0
-            val distText = distanceMeters?.let { "${it.toInt()}m from center" } ?: "perimeter boundary"
+            val distText = distanceMeters?.let { "${it.toInt()}m from boundary" } ?: "perimeter boundary"
             val reason = "Geofence Perimeter Lockdown ($zoneName • $distText)"
 
             state.trustGates.filter { !it.tamperSealed && it.meetsThreshold() }.forEach { gate ->
@@ -1401,6 +1428,278 @@ class TrustAgentViewModel(
         }
     }
 
+    fun quickInstallAuditRecommendation(rec: FlaggedEventRecommendation) {
+        if (!checkGeofenceAdminAllowed("Quick Install Mitigation (${rec.eventRef})")) return
+        viewModelScope.launch {
+            val state = uiState.value
+            val outcomeSummary = installMitigationForRecommendation(rec, state)
+            val track = enumValueOrDefault(rec.platformTrack, PlatformTrack.ANDROID)
+            commitC2Receipt(
+                decision = C2ReceiptDecision.AI_VERDICT,
+                targetId = rec.eventRef,
+                targetLabel = rec.eventTitle,
+                platformTrack = track.name,
+                summary = outcomeSummary.take(220)
+            )
+            repository.appendAuditEntry(
+                userId = currentUserId,
+                actionType = AuditActionType.AI_TRIAGE,
+                targetLabel = "Quick-Installed: ${rec.eventTitle}".take(160),
+                platformTrack = track.name,
+                summary = outcomeSummary.take(280)
+            )
+            postMessage(outcomeSummary)
+        }
+    }
+
+    fun quickInstallAllAuditRecommendations() {
+        val report = _auditAiState.value.report ?: return
+        if (report.flaggedEvents.isEmpty()) {
+            postMessage("No flagged events require mitigation installation.")
+            return
+        }
+        if (!checkGeofenceAdminAllowed("Quick Install All Mitigations (${report.flaggedEvents.size})")) return
+        viewModelScope.launch {
+            val installedActions = mutableListOf<String>()
+            report.flaggedEvents.forEach { rec ->
+                val state = uiState.value
+                installedActions += installMitigationForRecommendation(rec, state)
+            }
+            val summary = "Quick-installed ${installedActions.size} moderated AI triage mitigations (${report.scopeLabel})."
+            commitC2Receipt(
+                decision = C2ReceiptDecision.AI_VERDICT,
+                targetId = "audit_ai_quick_install_all",
+                targetLabel = "Batch AI Triage Mitigation",
+                platformTrack = "SYSTEM",
+                summary = summary
+            )
+            repository.appendAuditEntry(
+                userId = currentUserId,
+                actionType = AuditActionType.AI_TRIAGE,
+                targetLabel = "Batch AI Mitigation Installed",
+                platformTrack = "SYSTEM",
+                summary = summary
+            )
+            postMessage(summary)
+        }
+    }
+
+    fun quickInstallSelectedRecommendations(selectedIndices: Set<Int>) {
+        val report = _auditAiState.value.report ?: return
+        if (selectedIndices.isEmpty() || report.flaggedEvents.isEmpty()) {
+            postMessage("No flagged security events selected for quick install.")
+            return
+        }
+        if (!checkGeofenceAdminAllowed("Quick Install Selected Mitigations (${selectedIndices.size})")) return
+        viewModelScope.launch {
+            val installedActions = mutableListOf<String>()
+            report.flaggedEvents.forEachIndexed { idx, rec ->
+                if (idx in selectedIndices) {
+                    val state = uiState.value
+                    installedActions += installMitigationForRecommendation(rec, state)
+                }
+            }
+            val summary = "Quick-installed ${installedActions.size} selected moderated AI triage mitigations (${report.scopeLabel})."
+            commitC2Receipt(
+                decision = C2ReceiptDecision.AI_VERDICT,
+                targetId = "audit_ai_quick_install_selected",
+                targetLabel = "Batch Selected AI Mitigation",
+                platformTrack = "SYSTEM",
+                summary = summary
+            )
+            repository.appendAuditEntry(
+                userId = currentUserId,
+                actionType = AuditActionType.AI_TRIAGE,
+                targetLabel = "Batch Selected AI Mitigation Installed",
+                platformTrack = "SYSTEM",
+                summary = summary
+            )
+            postMessage(summary)
+        }
+    }
+
+    fun fileConcernsForSelectedRecommendations(selectedIndices: Set<Int>) {
+        val report = _auditAiState.value.report ?: return
+        if (selectedIndices.isEmpty() || report.flaggedEvents.isEmpty()) {
+            postMessage("No flagged security events selected to file concerns.")
+            return
+        }
+        viewModelScope.launch {
+            var filedCount = 0
+            report.flaggedEvents.forEachIndexed { idx, rec ->
+                if (idx in selectedIndices) {
+                    val track = enumValueOrDefault(rec.platformTrack, PlatformTrack.ANDROID)
+                    val severity = enumValueOrDefault(rec.severity, ConcernSeverity.HIGH)
+                    val steps = rec.recommendedSteps.ifEmpty { listOf("Review ${rec.eventRef} security finding.") }
+                    repository.createConcern(
+                        userId = currentUserId,
+                        title = "[BULK TRIAGE] ${rec.eventTitle}".take(140),
+                        summary = "${rec.eventRef}: ${rec.rationale}".take(500),
+                        severity = severity,
+                        track = track,
+                        linkedEntityId = rec.eventRef,
+                        playbookSteps = steps
+                    ).onSuccess {
+                        filedCount++
+                    }
+                }
+            }
+            val summary = "Filed $filedCount concerns from selected flagged security events."
+            commitC2Receipt(
+                decision = C2ReceiptDecision.AI_VERDICT,
+                targetId = "audit_ai_bulk_file_concerns",
+                targetLabel = "Bulk Concern Filing",
+                platformTrack = "SYSTEM",
+                summary = summary
+            )
+            repository.appendAuditEntry(
+                userId = currentUserId,
+                actionType = AuditActionType.AI_TRIAGE,
+                targetLabel = "Bulk Concerns Filed",
+                platformTrack = "SYSTEM",
+                summary = summary
+            )
+            postMessage(summary)
+        }
+    }
+
+    private suspend fun installMitigationForRecommendation(
+        rec: FlaggedEventRecommendation,
+        state: TrustAgentUiState
+    ): String {
+        val action = rec.moderationAction.uppercase()
+        val track = enumValueOrDefault(rec.platformTrack, PlatformTrack.ANDROID)
+        val severity = enumValueOrDefault(rec.severity, ConcernSeverity.HIGH)
+        val steps = rec.recommendedSteps.ifEmpty {
+            listOf("Verify ${rec.eventRef} policy lock and audit SHA-256 chain integrity.")
+        }
+        val actionsTaken = mutableListOf<String>()
+
+        val matchingFlag = state.featureFlags.firstOrNull { flag ->
+            !flag.killSwitchActive && (
+                flag.key.equals(rec.eventRef, ignoreCase = true) ||
+                    rec.eventTitle.contains(flag.label, ignoreCase = true) ||
+                    flag.trackEnum() == track
+                )
+        }
+        val matchingGate = state.trustGates.firstOrNull { gate ->
+            !gate.tamperSealed && (
+                gate.id.equals(rec.eventRef, ignoreCase = true) ||
+                    rec.eventTitle.contains(gate.title, ignoreCase = true) ||
+                    gate.trackEnum() == track
+                )
+        }
+
+        when (action) {
+            "QUARANTINE" -> {
+                if (matchingFlag != null) {
+                    repository.tripKillSwitch(
+                        userId = currentUserId,
+                        flag = matchingFlag,
+                        reason = "Moderated AI Triage Quarantine (${rec.eventRef}): ${rec.rationale.take(120)}",
+                        fileHighConcern = false
+                    ).onSuccess {
+                        actionsTaken += "Killed flag '${matchingFlag.key}'"
+                    }
+                }
+                if (matchingGate != null && matchingGate.meetsThreshold()) {
+                    repository.updateGateLockState(
+                        userId = currentUserId,
+                        gate = matchingGate,
+                        seal = true,
+                        auditReason = "Quick-installed AI Quarantine seal (${rec.eventRef})"
+                    ).onSuccess {
+                        actionsTaken += "Sealed '${matchingGate.title}'"
+                    }
+                }
+                repository.createConcern(
+                    userId = currentUserId,
+                    title = "[INSTALLED: QUARANTINE] ${rec.eventTitle}".take(140),
+                    summary = "${rec.eventRef}: ${rec.rationale}".take(500),
+                    severity = severity,
+                    track = track,
+                    linkedEntityId = rec.eventRef,
+                    playbookSteps = steps
+                ).onSuccess {
+                    actionsTaken += "Installed ${steps.size}-step playbook"
+                }
+            }
+
+            "HOLD_PROMOTION", "REMEDIATE", "MONITOR" -> {
+                if (matchingFlag != null && matchingFlag.enabled && matchingFlag.stageEnum() != FlagStage.LOCKED) {
+                    repository.updateFeatureFlag(
+                        userId = currentUserId,
+                        flag = matchingFlag,
+                        newStage = FlagStage.DRAFT,
+                        enabled = false,
+                        killSwitchActive = false,
+                        notes = "AI Triage Hold (${rec.eventRef}): ${rec.rationale.take(120)}"
+                    ).onSuccess {
+                        actionsTaken += "Held flag '${matchingFlag.key}' at DRAFT"
+                    }
+                }
+                if (matchingGate != null && matchingGate.meetsThreshold()) {
+                    repository.updateGateLockState(
+                        userId = currentUserId,
+                        gate = matchingGate,
+                        seal = true,
+                        auditReason = "Quick-installed AI ${action} policy lock (${rec.eventRef})"
+                    ).onSuccess {
+                        actionsTaken += "Sealed '${matchingGate.title}'"
+                    }
+                }
+                repository.createConcern(
+                    userId = currentUserId,
+                    title = "[INSTALLED: $action] ${rec.eventTitle}".take(140),
+                    summary = "${rec.eventRef}: ${rec.rationale}".take(500),
+                    severity = severity,
+                    track = track,
+                    linkedEntityId = rec.eventRef,
+                    playbookSteps = steps
+                ).onSuccess {
+                    actionsTaken += "Installed ${steps.size}-step playbook"
+                }
+            }
+
+            "CLEAR" -> {
+                val matchingConcern = state.concerns.firstOrNull { concern ->
+                    concern.statusEnum() != ConcernStatus.CLOSED && (
+                        concern.linkedEntityId.equals(rec.eventRef, ignoreCase = true) ||
+                            concern.trackEnum() == track
+                        )
+                }
+                if (matchingConcern != null) {
+                    repository.updateConcernStatus(
+                        userId = currentUserId,
+                        concern = matchingConcern,
+                        newStatus = ConcernStatus.VERIFIED
+                    ).onSuccess {
+                        actionsTaken += "Verified concern '${matchingConcern.title}'"
+                    }
+                } else {
+                    actionsTaken += "Cleared ${rec.eventRef}"
+                }
+            }
+
+            else -> {
+                repository.createConcern(
+                    userId = currentUserId,
+                    title = "[INSTALLED: $action] ${rec.eventTitle}".take(140),
+                    summary = "${rec.eventRef}: ${rec.rationale}".take(500),
+                    severity = severity,
+                    track = track,
+                    linkedEntityId = rec.eventRef,
+                    playbookSteps = steps
+                ).onSuccess {
+                    actionsTaken += "Installed ${steps.size}-step playbook"
+                }
+            }
+        }
+
+        val detail = if (actionsTaken.isEmpty()) "Applied $action policy record" else actionsTaken.joinToString(" + ")
+        return "Quick-installed $action for ${rec.eventRef}: $detail"
+    }
+
     fun sealAuditAiReportToLedger() {
         val report = _auditAiState.value.report ?: return
         viewModelScope.launch {
@@ -1483,7 +1782,8 @@ class TrustAgentViewModel(
             }
             appendLine("TRIAGE FOCUS: ${scope.scopeTitle}")
             appendLine("INTEGRITY POSTURE:")
-            appendLine(" - SHA-256 Audit Chain: ${if (chainValid) "CHAIN_VERIFIED" else "CHAIN_BROKEN (seq=${state.chainReport?.brokenSequenceIndex})"} (${state.auditLedger.size} blocks)")
+            val brokenIdx = state.chainReport?.brokenSequenceIndex
+            appendLine(" - SHA-256 Audit Chain: ${if (chainValid) "CHAIN_VERIFIED" else "CHAIN_BROKEN (seq=$brokenIdx)"} (${state.auditLedger.size} blocks)")
             appendLine(" - C2 WAL Journal: ${if (wal.walChainValid) "WAL_OK" else "WAL_BROKEN"} | Mirror: ${if (wal.mirrorFileValid) "MIRROR_OK" else "MIRROR_DRIFT"} | LSN=#${wal.latestLsn} | TornRecovered=${wal.recoveredTornLines}")
             appendLine(" - Active Workspace Posture: ${state.trustGates.count { it.tamperSealed }}/${state.trustGates.size} gates sealed, ${state.featureFlags.count { it.killSwitchActive }} kill-switches active, ${state.endpoints.count { it.probeStatusEnum() == ProbeStatus.DRIFT_DETECTED }} drifted endpoints")
             appendLine()
@@ -1576,12 +1876,18 @@ class TrustAgentViewModel(
         val dbAgent: DbAgentBundle = DbAgentBundle(),
         val auditAi: AuditAiBundle = AuditAiBundle(),
         val telemetry: TelemetryBundle = TelemetryBundle(),
-        val warRoom: WarRoomBundle = WarRoomBundle()
+        val warRoom: WarRoomBundle = WarRoomBundle(),
+        val govExport: GovernanceExportBundle = GovernanceExportBundle()
     )
 
     private data class SignedExportBundle(
         val result: SignedWalExportResult? = null,
         val verification: SignedExportVerificationResult? = null,
+        val inProgress: Boolean = false
+    )
+
+    private data class GovernanceExportBundle(
+        val result: SecurityGovernanceReport? = null,
         val inProgress: Boolean = false
     )
 }

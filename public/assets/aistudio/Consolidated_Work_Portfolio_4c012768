@@ -1,0 +1,165 @@
+﻿Consolidated Work Portfolio
+Active Projects, Technical Blueprints, & Workspace Inventory — November 28, 2026
+Overview
+This document consolidates all active projects, technical blueprints, AI Studio applets, and related workspace context found across Google Drive and Gmail as of November 28, 2026. It serves as a unified reference point for current software architecture specifications, active web showcases, application prototypes, live mobile-to-host bridge runtimes (Moraith Bridge :8799/:8787 and SENTINEL one-time approval tickets), cross-platform 3D spatial editing (SWARM3D Engine BETA 0.1.0-beta.1), Linux desktop swarm orchestration (SWARMHUD Desktop), the ADOnAIOS v1.2 Inner VPN debug APK, and the ADOnAIOS-sovOS v1.1 Cross-Domain Build Idea Sheet alongside existing Drive blueprints, Google Sites showcases, and AI Studio applets. Note that auxiliary productivity modules—specifically Google Tasks, Google Keep, and Google Calendar—currently contain no active project items.
+Master Work Inventory
+
+
+Project / Asset
+	Type
+	Last Updated
+	Focus
+	Link
+	DemoAuto — ADOnAIOS × Moraith Showcase
+	Google Site (Latest)
+	Nov 11, 2026
+	Showcase site for ADOnAIOS × Moraith
+	View Site
+	DemoAuto — ADOnAIOS × Moraith Showcase (Earlier Draft)
+	Google Site (Earlier)
+	Nov 11, 2026
+	Earlier version created ~3 hours prior
+	View Draft
+	App Chassis and Project Scaffolding
+	Google Doc
+	Nov 9, 2026
+	Technical blueprint for reproducible repos, scaffolding & chassis selection
+	Open Blueprint
+	Unnamed Space Idle:3D Arena
+	Google Site
+	Nov 6, 2026
+	3D Arena / idle game site project
+	Open Blueprint
+	Mull
+	Google AI Studio Applet
+	Dec 8, 2026
+	Optimizes Squarespace development by pre-caching site content for enhanced contextual analysis and efficient agentic processing
+	Google AI Studio / applet_access_history.json
+Adonaios Mainframe Grid Calculator
+Google AI Studio Applet
+Dec 8, 2026
+High-contrast Mainframe Grid Calculator featuring Fractal-Actual asset scaling from Braille/Hex instruction sets to Computational Swarm clusters, real-time QR Decomposition, and FrameKeyRegistry click-through window negotiation
+Google AI Studio / applet_access_history.json
+Moraith
+Google AI Studio Applet
+Dec 8, 2026
+Local-first companion surface for ADOnAIOS and the ponoSUITE Whale organism
+Google AI Studio / applet_access_history.json
+Spark
+Google AI Studio Applet
+Dec 8, 2026
+Ignite your creativity with daily curated inspiration and meaningful prompts to fuel your personal growth journey
+Google AI Studio / applet_access_history.json
+TrustGate Guardian
+Google AI Studio Applet
+Dec 8, 2026
+Protect research projects from tampering with advanced security protocols to ensure the integrity of future feature development
+Google AI Studio / applet_access_history.json
+Setmetra-1408 / ADOnAIOS Site Triad Console
+Google AI Studio Build Mode App
+Nov 28, 2026
+React 19 + TypeScript + @google/genai + Wix Headless control plane for #portal, #console, and #nexus
+Site Triad Console
+	Google AI Studio (Duplicate Empty Folder)
+	Drive Folder
+	Nov 4, 2026
+	Empty duplicate folder
+	Open Folder
+	Moraith Bridge (:8799 / :8787) & VIA BRIDGE Connectors
+	Mobile Bridge & Connector Runtime
+	Nov 28, 2026
+	Local loopback pairing (:8799 simulated / :8787 live & 10.0.2.2:8787 emulator) with free READ calls and SENTINEL one-time ticket (apv_*) WRITE gating
+	Paired Runtime (Moraith Launcher)
+	Δ SWARM3D Engine (BETA 0.1.0-beta.1)
+	Cross-Platform 3D Scene Engine
+	Nov 28, 2026
+	Responsive mobile/desktop 3D primitive builder, gizmos, PBR inspector, and deterministic Δ ASSIST rule parser
+	Active Beta Runtime
+	SWARMHUD (Desktop Orchestrator)
+	Linux Desktop Telemetry & Task HUD
+	Nov 27, 2026
+	60 FPS / 0.1 ms loop-lag Debian GNU/Linux 13 (8-core Xeon x64) HUD with ALPHA, DELTA, and OMNICRON task lanes
+	Active Desktop Runtime
+	ADOnAIOS v1.2 Debug APK & Inner VPN Spec
+	Android APK, Source ZIP & Markdown
+	Nov 27, 2026
+	Self-contained APK with PBKDF2-SHA256 / HMAC-SHA256 / AES-256-GCM authenticated in-app peer channel
+	ADOnAIOS-INNER-VPN.md
+	ADOnAIOS-sovOS v1.1 — Cross-Domain Build Idea Sheet
+	Google Sheet (Master Roadmap)
+	Nov 28, 2026
+	Cross-pollinated sovereign OS, 3D arena, bridge, and hardware execution matrix
+	Open Build Matrix
+	Workstream Breakdown
+ADOnAIOS × Moraith & Mainframe Grid Calculator
+The primary web presentation layer consists of two site deployments: the active DemoAuto — ADOnAIOS × Moraith Showcase (Latest) (modified Nov 11, 2026 at 05:49 UTC) and its predecessor DemoAuto — ADOnAIOS × Moraith Showcase (created Nov 11, 2026 at 02:44 UTC).
+
+
+Connected to this effort is the Adonaios Mainframe Grid Calculator applet, tracked inside applet_access_history.json (first accessed Nov 4, 2026; last accessed Nov 28, 2026). This utility provides a high-contrast Mainframe Grid Calculator supporting Fractal-Actual asset scaling—spanning from Braille/Hex instruction sets to Computational Swarm clusters—alongside real-time QR Decomposition and FrameKeyRegistry click-through window negotiation.
+Moraith Bridge (:8799 / :8787) & SENTINEL Approval Protocol
+* Bridge Pairing & Loopback Endpoints: Deployed inside Moraith Launcher ("Link Local"), paired as "Moraith Launcher (Pixel)" with a private app-scoped link token transmitted exclusively over loopback. Supports active simulated routing at http://127.0.0.1:8799 (SIMULATED) alongside quick-switch presets for 127.0.0.1:8787 (this device) and 10.0.2.2:8787 (Android emulator host alias), plus Discover, Re-check, Open Connectors, and Unpair controls.
+* Read/Write Capability Split ("VIA BRIDGE" Connectors): Routes calls from the phone through http://127.0.0.1:8799 to connector stubs without touching live accounts in simulated mode. Read operations execute freely across GitHub (READ 4: Who am I / get_me returning adonaios-operator with 7 public and 3 private repos, List repos, Search code, List pull requests), Netlify (READ 2: List sites / list_sites returning adonaios-install, Get deploy), Gmail (get_profile returning 18,432 messages and 9,120 threads), and Outlook (READ 3: Mail and calendar).
+* SENTINEL One-Time Write Tickets: Every state-mutating or externally visible write action—including GitHub WRITE 3 (Create issue, Merge pull request, Delete branch), Netlify WRITE 3 (Deploy site, Set env var, Delete site), and Gmail Send message (Operation: LIVE_SYNC)—requires explicit operator authorization via a SENTINEL approval modal. Each one-time ticket (e.g., apv_01a2203e...) is bound strictly to the exact call arguments (such as recipient and subject) and offers Reject or Approve once controls directly from the paired phone.
+SWARM3D Engine (BETA 0.1.0-beta.1)
+* Cross-Surface Viewport & Performance: Active 3D spatial scene editor running across responsive mobile portrait (17 FPS, 7 objects, tabbed VIEW / BUILD / SCENE / INSPECT navigation) and desktop 3-pane widescreen layouts (12 FPS, 15 objects, 9 selected, 5 delta operations).
+* Modeling, Gizmos & PBR Inspector: Provides one-tap primitive spawning (BOX, SPHERE, CYL, PLANE, TORUS, and # LABEL), scene editing actions (DUP, DEL, UNDO, REDO, FRAME, NONE), transform gizmos (MOVE, ROT, SCALE) with configurable grid snapping (SNAP 0.5, GRID enabled), a hierarchical SCENE GRAPH, and a live PBR INSPECTOR controlling Color, Glow, Metal, Roughness, Opacity, Position, Rotation, and Scale.
+* Deterministic ASSIST Rule Parser: Includes an inline command prompt (AUTO mode) driven by a local rule parser capable of executing single or middle-dot-chained spatial directives without cloud latency (verified with commands such as "add 3 red spheres in a row at 0 0 3", "add 8 glowing rings in a circle spaced 1.4 apart at 0 0 -4", "make the box blue", "select the torus", and "rotate selected 45 degrees").
+SWARMHUD Desktop Orchestrator
+* Host Substrate & Real-Time Telemetry: Running on an 8-core x64 Intel Xeon Processor under Debian GNU/Linux 13 (wired enp0s3 network, 120.1 GB free of 127.5 GB storage). Renders at 60 FPS with 0.1 ms main-thread loop lag, real-time gauges for Battery, Memory (26%), CPU (4%), and FPS, plus a 60-sample Memory/CPU sparkline and live Event Log.
+Grok & Copilot Multi-Model Pool Integration
+* Copilot Manifest Registry & Pool Sync (copilot://manifest.v3.pool/sync): Coordinates the ordinarium.medium.media.asset.pool.release (v3.1.0-release) namespace across 5 core personas, 20 quick prompts, and 5 media assets (Posture_Correction_Routine.md, Vocal_Tonality_Guide_v2.pdf, Wardrobe_Capsule_Matrix.xlsx, Media_Pool_Distribution_Rules.json, and Handsome_Facial_Workout_Guide.mp4), bridging browser cache state to local ADOnAIOS :8087 endpoints and MEMORY_FABRIC (PROJECT_MANIFEST and ARTIFACT_REFERENCE schemas).
+* Domain Routing & Multi-Repo Agent Governance: Routes agentic traffic via copilot.adonaios.studio alongside config.adonaios.services, moraith.adonaios.com, and dns.adonaios.com. Enforces repository-level Copilot Agent Mode (2,000 completions/month + Copilot Chat Agent Mode, activated Nov 8, 2026) via AGENTS.md, .github/workflows/copilot-setup-steps.yml, 6-turn Relay transcript caps, and NULLBLOCK secret-redaction gates across setmetra-eng/ADOnAIOS, setmetra-eng/arrow-orchid-fire-apex, setmetra-eng/inventive, and omnics3v3n2-spec/p, plus OS/kiosk architecture planning (win10iso, knoppixs).
+* Grok Build MCP Server (adonaios-mcp-repo) & GitHub Pipelines: Integrates /workspace/adonaios-mcp-repo (originally branch feat/adonaios-mcp, configured with .grok/config.toml and zero hardcoded keys via empty LOCALAI_API_KEY env defaults) alongside the GitHub "Grok Sign-In" OAuth binding (authorized Nov 5, 2026) for automated commit summarization, release-note generation, and ado_mesh multi-provider failover.
+* Verified Local Source Pool Snapshot (Nov 28, 2026): Anchors local-first recovery via SHA-256 verified archives in Drive (adonaios-v3.bundle at commit 45f5c28, adonaios-v3-source.tar.gz, moraith-source.tar.gz, adonaios-mcp-source.tar.gz with SHA-256 590d8066056697f74651fa42f5018e94d16b9b86de1587a10209a24692e0713e, and adonaios-phase0-source.tar.gz), keeping all state-mutating external writes gated behind SENTINEL apv_* one-time approval tickets.
+* Tri-Lane Swarm Task Dispatcher: Partitions local workloads across three execution lanes—ALPHA (active watchers, verified running "Watch build folder - ALPHA #2"), DELTA (shell-injected tasks, verified holding "Queued from the OS shell - DELTA #1"), and OMNICRON (idle reserve)—complete with per-task DONE / FAIL / RUN controls, JSON state Export and Import, file attachments, desktop Overlay mode, and Autostart toggling.
+App Chassis and Project Scaffolding
+Detailed in the comprehensive guide App Chassis and Project Scaffolding (last updated Nov 9, 2026), this stream establishes structural patterns for rapid repository initialization and production deployment:
+
+
+* Repository Configuration & Root Files: Specifications for .env.example, compose.yaml, multi-stage Dockerfile, .devcontainer/devcontainer.json, task runners (Mise, Just, go-task, Make), renovate.json, and AGENTS.md.
+* Scaffolding Tooling Strategy: Analysis comparing zero-history template downloaders (giget, tiged) against full-lifecycle scaffolding generators (Copier, Cookiecutter) and monorepo management frameworks (Nx, Turborepo).
+* Architecture Principles: Deep dives into Clean and Hexagonal microservice chassis architectures for decoupled domain logic.
+* Curated Ecosystem Starters: Reference architectures covering FastAPI, T3 Stack, Open SaaS, Epic Stack, Cookiecutter Django, Bullet Train, Go Clean Template, .NET Aspire, NestJS, Ignite, Very Good CLI, and Tauri v2.
+Unnamed Space Idle: 3D Arena
+The web-based prototype Unnamed Space Idle:3D Arena (created Nov 6, 2026) represents an active exploration into 3D browser arena mechanics, real-time spatial rendering, and incremental/idle gameplay systems.
+Google AI Studio Projects & Zero-API-Cost Architecture
+All Google AI Studio applications and applets operate under a strict $0 zero-API-cost architecture, utilizing Google AI Studio Free Tier quotas, local-first deterministic rule parsers, local loopback bridges (:8787/:8799), and offline/local execution with zero paid API billing or paid API cost allocations across all environments:
+* Mull: Optimizes Squarespace development by pre-caching site content into local storage to support enhanced contextual analysis and efficient agentic workflows without incurring external API call overhead or subscription charges.
+* Adonaios Mainframe Grid Calculator: High-contrast interface featuring Fractal-Actual asset scaling spanning Braille/Hex instruction sets to computational swarm clusters, local client-side QR decomposition, and FrameKeyRegistry click-through window negotiation, running entirely on-device and via Free Tier quotas.
+* Moraith: Serves as the sovereign, local-first companion surface for ADOnAIOS and the ponoSUITE Whale organism, interfacing directly over local loopback (:8799 / :8787) without cloud routing or per-token charges.
+* Spark: Generates curated daily creative inspiration and structured reflective prompts to fuel personal growth, executing under standard Free Tier rate limits with zero API expense.
+* TrustGate Guardian: Protects research workspaces from tampering via deterministic client-side integrity hashing and access security protocols to verify feature development integrity at zero runtime cost.
+* Setmetra-1408 / ADOnAIOS Site Triad Console: A unified Build Mode application built on React 19, TypeScript, @google/genai, and Wix Headless hosting, driving the triad surface architecture (#portal, #console, and #nexus) while consuming zero paid API credits.
+Mull & Squarespace Development
+The Mull applet, recorded within applet_access_history.json (accessed Nov 9, 2026), optimizes web development by pre-caching site content for enhanced contextual analysis and efficient agentic processing.
+
+
+This activity correlates with ongoing platform management and external developer engagement, documented across several key email threads:
+
+
+* Your trial has expired. Need more time? (Nov 17, 2026) regarding site sapphire-apricot-jx9z.squarespace.com.
+* Developer forum updates including [Google AI Developers Forum] Summary (Nov 23, 2026).
+* Initial platform onboarding via Hi James, welcome to Google AI Studio (Nov 3, 2026).
+Moraith Bridge (:8799 / :8787) & SENTINEL Approval Protocol
+The Moraith Bridge ("Link Local") and "VIA BRIDGE" Connectors establish a local-first sovereign control channel between the mobile launcher (paired as "Moraith Launcher (Pixel)") and local connector stubs or host daemons:
+* Loopback Endpoint Topology: Connects by default to http://127.0.0.1:8799 in SIMULATED mode using a private per-app link token never transmitted externally, with built-in target presets for 127.0.0.1:8787 (on-device live daemon) and 10.0.2.2:8787 (Android emulator-to-host loopback) plus Discover and Re-check controls.
+* Read/Write Capability Split across Connectors: Integrates four service connectors—GitHub (READ 4: Who am I / get_me, List repos, Search code, List pull requests; WRITE 3: Create issue, Merge pull request, Delete branch), Netlify (READ 2: List sites returning "adonaios-install", Get deploy; WRITE 3: Deploy site, Set env var, Delete site), Gmail (get_profile and Send message), and Outlook (READ 3 for mail and calendar).
+* SENTINEL One-Time Ticket Gate: Read operations execute freely, whereas every externally visible or state-mutating write (such as LIVE_SYNC) blocks on a phone-approvable SENTINEL modal issuing a one-time ticket (e.g., apv_01a2203e...) cryptographically bound to the exact call arguments with Reject and Approve once controls.
+
+
+Δ SWARM3D Engine (BETA 0.1.0-beta.1)
+Δ SWARM3D Engine (BETA 0.1.0-beta.1) provides an interactive 3D scene construction and spatial inspection runtime across both mobile portrait (VIEW, BUILD, SCENE, INSPECT tabs; 17 FPS at 7 objects) and desktop three-pane widescreen layouts (12 FPS at 15 objects, 9 selected):
+* Modeling, Gizmos & PBR Inspector: Supports instant primitive spawning (BOX, SPHERE, CYL, PLANE, TORUS, # LABEL), scene editing (DUP, DEL, UNDO, REDO, FRAME, NONE), MOVE/ROT/SCALE transform gizmos with configurable grid snapping (SNAP 0.5), a hierarchical Scene Graph, and a real-time Inspector controlling Color, Glow, Metal, Roughness, Opacity, Position, Rotation, and Scale.
+* Deterministic Δ ASSIST Rule Parser: Executes chained, middle-dot-delimited natural commands locally in AUTO mode without cloud LLM latency (e.g., "add 3 red spheres in a row", "add 8 glowing rings in a circle spaced 1.4 apart", "make the box blue", "select the torus", "rotate selected 45 degrees").
+
+
+SWARMHUD (Desktop Orchestrator — Debian GNU/Linux 13)
+SWARMHUD operates as the 60 FPS desktop telemetry and multi-lane swarm task dispatcher running on an 8-core x64 Intel Xeon Debian GNU/Linux 13 host (wired interface enp0s3, 120.1 GB free of 127.5 GB, 0.1 ms main-thread loop lag, 60-sample CPU/Memory sparkline):
+* Tri-Lane Task Queue (ALPHA, DELTA, OMNICRON): Routes workloads across three dedicated execution lanes—ALPHA (active filesystem/build watchers such as "Watch build folder · ALPHA #2"), DELTA (shell-injected tasks such as "Queued from the OS shell · DELTA #1"), and OMNICRON (idle reserve queue).
+* State Portability & Desktop Controls: Exposes task completion/failure gates (DONE, FAIL, RUN, Clear finished), JSON/file state management (Export, Import, Attach file), desktop Overlay mode, Autostart toggling, and a live Event Log.
+
+
+Cleanup & Next Steps
+1. Asset Consolidation: Archive or delete the earlier Nov 11 draft of DemoAuto — ADOnAIOS × Moraith Showcase to ensure single-source-of-truth accuracy for web assets.
+2. Drive Maintenance: Remove the unpopulated duplicate folder Google AI Studio to keep workspace navigation streamlined.
+3. Directory Structuring: Group active loose files and applet metadata logs into a primary dedicated Drive directory for centralized access management.

@@ -1,0 +1,1231 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StreamDeck — Universal Video Theater</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- HLS.js for .m3u8 stream playback -->
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.15/dist/hls.min.js"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        theater: {
+                            bg: '#09090b',
+                            surface: '#121216',
+                            elevated: '#1a1a21',
+                            border: '#272730',
+                            accent: '#6366f1',
+                            accentHover: '#4f46e5',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom subtle scrollbars & animations */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #09090b;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #272730;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #3f3f4e;
+        }
+
+        /* Theater ambient glow */
+        .theater-glow {
+            box-shadow: 0 0 80px -20px rgba(99, 102, 241, 0.22);
+        }
+
+        /* Custom range slider for native video scrubber */
+        input[type="range"].video-scrubber {
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+            cursor: pointer;
+        }
+        input[type="range"].video-scrubber::-webkit-slider-runnable-track {
+            height: 5px;
+            border-radius: 9999px;
+        }
+        input[type="range"].video-scrubber::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 14px;
+            width: 14px;
+            border-radius: 50%;
+            background: #ffffff;
+            margin-top: -4.5px;
+            box-shadow: 0 0 8px rgba(0, 0, 0, 0.6);
+            transition: transform 0.15s ease;
+        }
+        input[type="range"].video-scrubber:hover::-webkit-slider-thumb {
+            transform: scale(1.2);
+        }
+    </style>
+</head>
+<body class="bg-theater-bg text-zinc-100 font-sans antialiased min-h-screen flex flex-col selection:bg-indigo-500/30 selection:text-indigo-200">
+
+    <!-- Top Navigation Bar -->
+    <header class="border-b border-theater-border/80 bg-theater-surface/80 backdrop-blur-md sticky top-0 z-30">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/20">
+                    <svg class="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.348a1.125 1.125 0 010 1.971l-11.54 6.347a1.125 1.125 0 01-1.667-.985V5.653z" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg font-bold tracking-tight text-white flex items-center gap-2">
+                        StreamDeck
+                        <span class="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">Theater</span>
+                    </h1>
+                </div>
+            </div>
+
+            <!-- Supported Formats Badge -->
+            <div class="hidden md:flex items-center gap-2 text-xs text-zinc-400">
+                <span class="px-2.5 py-1 rounded-lg bg-theater-elevated border border-theater-border">YouTube</span>
+                <span class="px-2.5 py-1 rounded-lg bg-theater-elevated border border-theater-border">Vimeo</span>
+                <span class="px-2.5 py-1 rounded-lg bg-theater-elevated border border-theater-border">HLS (.m3u8)</span>
+                <span class="px-2.5 py-1 rounded-lg bg-theater-elevated border border-theater-border">MP4 / WebM / OGG</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+
+        <!-- Prominent URL Input Bar -->
+        <section aria-label="Video URL Input" class="space-y-3">
+            <form id="url-form" class="relative flex flex-col sm:flex-row gap-2.5">
+                <div class="relative flex-1 group">
+                    <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-zinc-400 group-focus-within:text-indigo-400 transition-colors">
+                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M13.19 8.688a4.5 4.5 0 011.242 7.244l-4.5 4.5a4.5 4.5 0 01-6.364-6.364l1.757-1.757m13.35-.622l1.757-1.757a4.5 4.5 0 00-6.364-6.364l-4.5 4.5a4.5 4.5 0 001.242 7.244" />
+                        </svg>
+                    </div>
+                    <input
+                        type="text"
+                        id="video-url-input"
+                        placeholder="Paste any YouTube, Vimeo, .m3u8 HLS stream, or .mp4 / .webm URL..."
+                        autocomplete="off"
+                        spellcheck="false"
+                        class="w-full pl-11 pr-20 py-3.5 rounded-xl bg-theater-surface border border-theater-border text-sm sm:text-base text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition-all"
+                    />
+                    <div class="absolute inset-y-0 right-2 flex items-center gap-1">
+                        <button
+                            type="button"
+                            id="paste-btn"
+                            title="Paste from clipboard"
+                            class="px-2.5 py-1.5 text-xs font-medium text-zinc-400 hover:text-white bg-theater-elevated hover:bg-zinc-700/70 rounded-lg border border-theater-border transition-colors"
+                        >
+                            Paste
+                        </button>
+                        <button
+                            type="button"
+                            id="clear-input-btn"
+                            title="Clear input"
+                            class="hidden p-1.5 text-zinc-400 hover:text-white rounded-lg transition-colors"
+                        >
+                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <button
+                    type="submit"
+                    id="watch-btn"
+                    class="px-6 py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-[0.99] text-white font-semibold text-sm sm:text-base shadow-lg shadow-indigo-600/25 flex items-center justify-center gap-2 transition-all cursor-pointer shrink-0"
+                >
+                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M8 5v14l11-7z" />
+                    </svg>
+                    <span>Watch</span>
+                </button>
+            </form>
+
+            <!-- Quick-Load Sample Preset Buttons -->
+            <div class="flex flex-wrap items-center gap-2 pt-1">
+                <span class="text-xs font-medium text-zinc-500 mr-1">Quick Test Presets:</span>
+
+                <button
+                    type="button"
+                    data-preset-url="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4"
+                    data-preset-title="Big Buck Bunny (1080p MP4)"
+                    class="preset-btn px-3 py-1.5 rounded-lg bg-theater-surface hover:bg-theater-elevated border border-theater-border hover:border-indigo-500/50 text-xs text-zinc-300 hover:text-white flex items-center gap-1.5 transition-all cursor-pointer"
+                >
+                    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                    MP4: Big Buck Bunny
+                </button>
+
+                <button
+                    type="button"
+                    data-preset-url="https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8"
+                    data-preset-title="Mux HLS Adaptive Test Stream (.m3u8)"
+                    class="preset-btn px-3 py-1.5 rounded-lg bg-theater-surface hover:bg-theater-elevated border border-theater-border hover:border-indigo-500/50 text-xs text-zinc-300 hover:text-white flex items-center gap-1.5 transition-all cursor-pointer"
+                >
+                    <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+                    HLS Stream (.m3u8)
+                </button>
+
+                <button
+                    type="button"
+                    data-preset-url="https://www.youtube.com/watch?v=aqz-KE-bpKQ"
+                    data-preset-title="Big Buck Bunny 60fps (YouTube)"
+                    class="preset-btn px-3 py-1.5 rounded-lg bg-theater-surface hover:bg-theater-elevated border border-theater-border hover:border-indigo-500/50 text-xs text-zinc-300 hover:text-white flex items-center gap-1.5 transition-all cursor-pointer"
+                >
+                    <span class="w-2 h-2 rounded-full bg-rose-500"></span>
+                    YouTube Sample
+                </button>
+
+                <button
+                    type="button"
+                    data-preset-url="https://vimeo.com/76979871"
+                    data-preset-title="The New Vimeo Player (Vimeo)"
+                    class="preset-btn px-3 py-1.5 rounded-lg bg-theater-surface hover:bg-theater-elevated border border-theater-border hover:border-indigo-500/50 text-xs text-zinc-300 hover:text-white flex items-center gap-1.5 transition-all cursor-pointer"
+                >
+                    <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+                    Vimeo Sample
+                </button>
+            </div>
+        </section>
+
+        <!-- Status / Error / CORS / Embed Diagnostic Banner -->
+        <div id="feedback-banner" class="hidden rounded-xl border p-4 text-sm transition-all" role="alert">
+            <div class="flex items-start gap-3">
+                <div id="feedback-icon" class="shrink-0 mt-0.5"></div>
+                <div class="flex-1 space-y-1">
+                    <h3 id="feedback-title" class="font-semibold"></h3>
+                    <p id="feedback-message" class="text-xs sm:text-sm opacity-90 leading-relaxed"></p>
+                    <div id="feedback-actions" class="pt-2 flex flex-wrap gap-2"></div>
+                </div>
+                <button id="dismiss-feedback-btn" class="text-zinc-400 hover:text-white p-1 rounded-lg transition-colors" title="Dismiss">
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- Theater Stage / Video Player Container -->
+        <section aria-label="Video Theater" class="space-y-3">
+            <div id="player-shell" class="relative w-full aspect-video bg-black rounded-2xl overflow-hidden border border-theater-border theater-glow flex items-center justify-center group">
+
+                <!-- Empty / Idle Standby Screen -->
+                <div id="standby-overlay" class="absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-gradient-to-b from-theater-surface/90 to-black z-10">
+                    <div class="w-16 h-16 rounded-2xl bg-theater-elevated border border-theater-border flex items-center justify-center mb-4 shadow-inner">
+                        <svg class="w-8 h-8 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3.375 19.5h17.25m-17.25 0a1.125 1.125 0 01-1.125-1.125M3.375 19.5h1.5C5.496 19.5 6 18.996 6 18.375m-3.75 0V5.625m0 12.75v-1.5c0-.621.504-1.125 1.125-1.125m18.375 2.625V5.625m0 12.75c0 .621-.504 1.125-1.125 1.125m1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125m0 3.75h-1.5A1.125 1.125 0 0118 18.375M20.625 4.5H3.375m17.25 0c.621 0 1.125.504 1.125 1.125M20.625 4.5h-1.5C18.504 4.5 18 5.004 18 5.625m3.75 0v1.5c0 .621-.504 1.125-1.125 1.125M3.375 4.5c-.621 0-1.125.504-1.125 1.125M3.375 4.5h1.5C5.496 4.5 6 5.004 6 5.625m-3.75 0v1.5c0 .621.504 1.125 1.125 1.125m0 0h1.5m-1.5 0c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125m1.5-3.75C5.496 8.25 6 7.746 6 7.125v-1.5M4.875 8.25H6m12 0h1.5m-1.5 0c.621 0 1.125.504 1.125 1.125v1.5c0 .621-.504 1.125-1.125 1.125m1.5-3.75C18.504 8.25 18 7.746 18 7.125v-1.5m1.5 1.5H18" />
+                        </svg>
+                    </div>
+                    <h2 class="text-lg sm:text-xl font-semibold text-white mb-1.5">Ready for Playback</h2>
+                    <p class="text-xs sm:text-sm text-zinc-400 max-w-md">
+                        Paste any direct video link, adaptive <code class="text-indigo-300 font-mono">.m3u8</code> stream, YouTube URL, or Vimeo link above to start watching immediately.
+                    </p>
+                </div>
+
+                <!-- Loading Spinner Overlay -->
+                <div id="loading-overlay" class="hidden absolute inset-0 flex flex-col items-center justify-center bg-black/80 backdrop-blur-xs z-20">
+                    <div class="w-10 h-10 border-3 border-indigo-500/30 border-t-indigo-500 rounded-full animate-spin mb-3"></div>
+                    <p id="loading-text" class="text-xs font-mono text-zinc-300">Initializing stream...</p>
+                </div>
+
+                <!-- Native HTML5 Video Element (for MP4, WebM, OGG, and HLS.js) -->
+                <video
+                    id="native-video"
+                    class="hidden w-full h-full object-contain bg-black"
+                    playsinline
+                    crossorigin="anonymous"
+                ></video>
+
+                <!-- Iframe Container (for YouTube & Vimeo) -->
+                <div id="embed-container" class="hidden w-full h-full bg-black"></div>
+
+            </div>
+
+            <!-- Active Stream Metadata & Custom Native Playback Controls Bar -->
+            <div id="controls-panel" class="hidden rounded-2xl bg-theater-surface border border-theater-border p-3.5 sm:p-4 space-y-3">
+
+                <!-- Native Video Timeline Scrubber (Only shown for HTML5/HLS videos) -->
+                <div id="native-scrubber-row" class="hidden space-y-1.5">
+                    <div class="flex items-center gap-3">
+                        <span id="time-current" class="text-xs font-mono text-zinc-400 w-12 text-right">00:00</span>
+                        <input
+                            type="range"
+                            id="seek-slider"
+                            min="0"
+                            max="100"
+                            value="0"
+                            step="0.1"
+                            class="video-scrubber flex-1 h-2 bg-zinc-800 rounded-lg"
+                        />
+                        <span id="time-duration" class="text-xs font-mono text-zinc-400 w-12">00:00</span>
+                    </div>
+                </div>
+
+                <!-- Control Buttons & Stream Info Row -->
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <!-- Left: Native Playback Controls (Play/Pause, Mute, Volume) -->
+                    <div id="native-controls-left" class="hidden flex items-center gap-2">
+                        <button
+                            type="button"
+                            id="btn-play-pause"
+                            title="Play / Pause (Space)"
+                            class="p-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white transition-colors cursor-pointer"
+                        >
+                            <svg id="icon-play" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M8 5v14l11-7z" />
+                            </svg>
+                            <svg id="icon-pause" class="hidden w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" />
+                            </svg>
+                        </button>
+
+                        <button
+                            type="button"
+                            id="btn-mute"
+                            title="Mute / Unmute (M)"
+                            class="p-2.5 rounded-xl bg-theater-elevated hover:bg-zinc-700/70 border border-theater-border text-zinc-200 transition-colors cursor-pointer"
+                        >
+                            <svg id="icon-vol-high" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19.114 5.636a9 9 0 010 12.728M16.463 8.288a5.25 5.25 0 010 7.424M6.75 8.25l4.72-4.72a.75.75 0 011.28.53v15.88a.75.75 0 01-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.01 9.01 0 012.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75z" />
+                            </svg>
+                            <svg id="icon-vol-mute" class="hidden w-4 h-4 text-rose-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M17.25 9.75L19.5 12m0 0l2.25 2.25M19.5 12l2.25-2.25M19.5 12l-2.25 2.25m-10.5-6l4.72-4.72a.75.75 0 011.28.53v15.88a.75.75 0 01-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.01 9.01 0 012.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75z" />
+                            </svg>
+                        </button>
+
+                        <input
+                            type="range"
+                            id="volume-slider"
+                            min="0"
+                            max="1"
+                            step="0.05"
+                            value="1"
+                            title="Volume"
+                            class="video-scrubber w-20 hidden sm:block h-1.5 bg-zinc-700 rounded-lg"
+                        />
+                    </div>
+
+                    <!-- Center / Info: Active Source Type Badge & URL -->
+                    <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                        <span id="active-engine-badge" class="px-2.5 py-1 rounded-lg text-xs font-mono font-medium bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 shrink-0">
+                            READY
+                        </span>
+                        <p id="active-source-label" class="text-xs sm:text-sm text-zinc-300 truncate font-medium">
+                            No media loaded
+                        </p>
+                    </div>
+
+                    <!-- Right: Speed, Loop, PiP, Fullscreen, Copy Link -->
+                    <div class="flex flex-wrap items-center gap-2">
+                        <!-- Native-only advanced controls -->
+                        <div id="native-controls-right" class="hidden flex items-center gap-2">
+                            <!-- Playback Speed Selector -->
+                            <div class="relative">
+                                <select
+                                    id="speed-select"
+                                    title="Playback Speed"
+                                    class="appearance-none px-3 py-2 pr-7 rounded-xl bg-theater-elevated hover:bg-zinc-700/70 border border-theater-border text-xs font-mono text-zinc-200 focus:outline-none focus:border-indigo-500 cursor-pointer"
+                                >
+                                    <option value="0.5">0.5x</option>
+                                    <option value="0.75">0.75x</option>
+                                    <option value="1" selected>1.0x</option>
+                                    <option value="1.25">1.25x</option>
+                                    <option value="1.5">1.5x</option>
+                                    <option value="2">2.0x</option>
+                                </select>
+                                <svg class="w-3.5 h-3.5 text-zinc-400 pointer-events-none absolute right-2 top-1/2 -translate-y-1/2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                                </svg>
+                            </div>
+
+                            <!-- Loop Toggle -->
+                            <button
+                                type="button"
+                                id="btn-loop"
+                                title="Toggle Loop"
+                                class="px-3 py-2 rounded-xl bg-theater-elevated hover:bg-zinc-700/70 border border-theater-border text-xs font-medium text-zinc-300 flex items-center gap-1.5 transition-colors cursor-pointer"
+                            >
+                                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 12c0-1.232-.046-2.453-.138-3.662a4.006 4.006 0 00-3.7-3.7 48.678 48.678 0 00-7.324 0 4.006 4.006 0 00-3.7 3.7c-.017.22-.032.441-.046.662M19.5 12l3-3m-3 3l-3-3m-12 3c0 1.232.046 2.453.138 3.662a4.006 4.006 0 003.7 3.7 48.656 48.656 0 007.324 0 4.006 4.006 0 003.7-3.7c.017-.22.032-.441.046-.662M4.5 12l3 3m-3-3l-3 3" />
+                                </svg>
+                                <span class="hidden sm:inline">Loop</span>
+                            </button>
+
+                            <!-- Picture-in-Picture -->
+                            <button
+                                type="button"
+                                id="btn-pip"
+                                title="Picture-in-Picture"
+                                class="p-2 rounded-xl bg-theater-elevated hover:bg-zinc-700/70 border border-theater-border text-zinc-300 hover:text-white transition-colors cursor-pointer"
+                            >
+                                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 3.75H6A2.25 2.25 0 003.75 6v12A2.25 2.25 0 006 20.25h12A2.25 2.25 0 0020.25 18v-1.5M16.5 3.75h3.75v3.75M13.5 10.5l6.75-6.75M12 13.5h6v4.5h-6v-4.5z" />
+                                </svg>
+                            </button>
+                        </div>
+
+                        <!-- Copy URL Button -->
+                        <button
+                            type="button"
+                            id="btn-copy-url"
+                            title="Copy active video URL"
+                            class="p-2 rounded-xl bg-theater-elevated hover:bg-zinc-700/70 border border-theater-border text-zinc-300 hover:text-white transition-colors cursor-pointer"
+                        >
+                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 7.5V6.108c0-1.135.845-2.098 1.976-2.192.373-.03.748-.057 1.123-.08M15.75 18H18a2.25 2.25 0 002.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 00-1.123-.08M15.75 18.75v-1.875a3.375 3.375 0 00-3.375-3.375h-1.5a1.125 1.125 0 01-1.125-1.125v-1.5A3.375 3.375 0 006.375 7.5H5.25m11.9-3.664A2.251 2.251 0 0015 2.25h-1.5a2.251 2.251 0 00-2.15 1.586m5.8 0c.065.21.1.433.1.664v.75h-6V4.5c0-.231.035-.454.1-.664M6.75 7.5H4.875c-.621 0-1.125.504-1.125 1.125v12c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V16.5a9 9 0 00-9-9z" />
+                            </svg>
+                        </button>
+
+                        <!-- Fullscreen Button -->
+                        <button
+                            type="button"
+                            id="btn-fullscreen"
+                            title="Fullscreen (F)"
+                            class="p-2 rounded-xl bg-theater-elevated hover:bg-zinc-700/70 border border-theater-border text-zinc-300 hover:text-white transition-colors cursor-pointer"
+                        >
+                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 3.75v4.5m0-4.5h4.5m-4.5 0L9 9M3.75 20.25v-4.5m0 4.5h4.5m-4.5 0L9 15M20.25 3.75h-4.5m4.5 0v4.5m0-4.5L15 9m5.25 11.25h-4.5m4.5 0v-4.5m0 4.5L15 15" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Recent Watch History Section -->
+        <section aria-label="Watch History" class="pt-2 space-y-3">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <svg class="w-4 h-4 text-zinc-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    <h2 class="text-sm font-semibold text-zinc-200">Recent Watch History</h2>
+                    <span id="history-count" class="text-xs font-mono px-2 py-0.5 rounded-full bg-theater-surface border border-theater-border text-zinc-400">0</span>
+                </div>
+
+                <button
+                    type="button"
+                    id="clear-history-btn"
+                    class="hidden text-xs text-zinc-400 hover:text-rose-400 flex items-center gap-1 transition-colors cursor-pointer"
+                >
+                    <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
+                    </svg>
+                    Clear History
+                </button>
+            </div>
+
+            <!-- History List Container -->
+            <div id="history-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                <!-- Populated dynamically via JS -->
+            </div>
+
+            <!-- Empty History State -->
+            <div id="history-empty" class="rounded-xl border border-dashed border-theater-border bg-theater-surface/40 p-6 text-center">
+                <p class="text-xs text-zinc-500">Your recently watched videos will appear here for one-click replay.</p>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Subtle Footer -->
+    <footer class="border-t border-theater-border/60 py-5 mt-8">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-zinc-500">
+            <p>StreamDeck Universal Video Player — Client-side parsing & adaptive HLS playback.</p>
+            <p class="font-mono text-[11px]">Shortcuts: Space (Play/Pause) · M (Mute) · F (Fullscreen)</p>
+        </div>
+    </footer>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 translate-y-16 opacity-0 pointer-events-none transition-all duration-300 bg-theater-elevated border border-theater-border text-zinc-100 text-xs font-medium px-4 py-2.5 rounded-xl shadow-2xl flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-indigo-400"></span>
+        <span id="toast-text">Copied to clipboard</span>
+    </div>
+
+    <script>
+        /**
+         * StreamDeck Universal Video URL Player
+         * Handles URL detection (YouTube, Vimeo, HLS .m3u8, Direct HTML5 Media),
+         * custom playback controls, diagnostics, and localStorage history.
+         */
+        (() => {
+            // --- DOM Elements ---
+            const urlForm = document.getElementById('url-form');
+            const urlInput = document.getElementById('video-url-input');
+            const pasteBtn = document.getElementById('paste-btn');
+            const clearInputBtn = document.getElementById('clear-input-btn');
+            const presetBtns = document.querySelectorAll('.preset-btn');
+
+            const feedbackBanner = document.getElementById('feedback-banner');
+            const feedbackIcon = document.getElementById('feedback-icon');
+            const feedbackTitle = document.getElementById('feedback-title');
+            const feedbackMessage = document.getElementById('feedback-message');
+            const feedbackActions = document.getElementById('feedback-actions');
+            const dismissFeedbackBtn = document.getElementById('dismiss-feedback-btn');
+
+            const playerShell = document.getElementById('player-shell');
+            const standbyOverlay = document.getElementById('standby-overlay');
+            const loadingOverlay = document.getElementById('loading-overlay');
+            const loadingText = document.getElementById('loading-text');
+            const nativeVideo = document.getElementById('native-video');
+            const embedContainer = document.getElementById('embed-container');
+
+            const controlsPanel = document.getElementById('controls-panel');
+            const nativeScrubberRow = document.getElementById('native-scrubber-row');
+            const nativeControlsLeft = document.getElementById('native-controls-left');
+            const nativeControlsRight = document.getElementById('native-controls-right');
+
+            const btnPlayPause = document.getElementById('btn-play-pause');
+            const iconPlay = document.getElementById('icon-play');
+            const iconPause = document.getElementById('icon-pause');
+            const btnMute = document.getElementById('btn-mute');
+            const iconVolHigh = document.getElementById('icon-vol-high');
+            const iconVolMute = document.getElementById('icon-vol-mute');
+            const volumeSlider = document.getElementById('volume-slider');
+            const seekSlider = document.getElementById('seek-slider');
+            const timeCurrent = document.getElementById('time-current');
+            const timeDuration = document.getElementById('time-duration');
+
+            const speedSelect = document.getElementById('speed-select');
+            const btnLoop = document.getElementById('btn-loop');
+            const btnPip = document.getElementById('btn-pip');
+            const btnCopyUrl = document.getElementById('btn-copy-url');
+            const btnFullscreen = document.getElementById('btn-fullscreen');
+
+            const activeEngineBadge = document.getElementById('active-engine-badge');
+            const activeSourceLabel = document.getElementById('active-source-label');
+
+            const historyList = document.getElementById('history-list');
+            const historyEmpty = document.getElementById('history-empty');
+            const historyCount = document.getElementById('history-count');
+            const clearHistoryBtn = document.getElementById('clear-history-btn');
+
+            const toast = document.getElementById('toast');
+            const toastText = document.getElementById('toast-text');
+
+            // --- Application State ---
+            const STORAGE_KEY = 'streamdeck_watch_history_v1';
+            const MAX_HISTORY_ITEMS = 12;
+            let hlsInstance = null;
+            let currentStream = null;
+            let isSeeking = false;
+
+            // --- Utility: Toast Notification ---
+            let toastTimeout = null;
+            function showToast(msg) {
+                toastText.textContent = msg;
+                toast.classList.remove('translate-y-16', 'opacity-0');
+                clearTimeout(toastTimeout);
+                toastTimeout = setTimeout(() => {
+                    toast.classList.add('translate-y-16', 'opacity-0');
+                }, 2600);
+            }
+
+            // --- Utility: Clipboard Copy ---
+            function copyTextToClipboard(text) {
+                const tempInput = document.createElement('textarea');
+                tempInput.value = text;
+                tempInput.style.position = 'fixed';
+                tempInput.style.opacity = '0';
+                document.body.appendChild(tempInput);
+                tempInput.select();
+                try {
+                    document.execCommand('copy');
+                    showToast('URL copied to clipboard');
+                } catch (err) {
+                    showToast('Unable to copy URL');
+                }
+                document.body.removeChild(tempInput);
+            }
+
+            // --- Utility: Format Seconds to MM:SS or HH:MM:SS ---
+            function formatTime(seconds) {
+                if (!Number.isFinite(seconds) || seconds < 0) return '00:00';
+                const hrs = Math.floor(seconds / 3600);
+                const mins = Math.floor((seconds % 3600) / 60);
+                const secs = Math.floor(seconds % 60);
+                if (hrs > 0) {
+                    return `${hrs}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+                }
+                return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+            }
+
+            // --- Diagnostic Feedback Banner ---
+            function showFeedback(type, title, message, originalUrl = null) {
+                feedbackBanner.classList.remove(
+                    'hidden',
+                    'bg-rose-950/40', 'border-rose-500/40', 'text-rose-200',
+                    'bg-amber-950/40', 'border-amber-500/40', 'text-amber-200',
+                    'bg-indigo-950/40', 'border-indigo-500/40', 'text-indigo-200'
+                );
+                feedbackActions.innerHTML = '';
+
+                if (type === 'error') {
+                    feedbackBanner.classList.add('bg-rose-950/40', 'border-rose-500/40', 'text-rose-200');
+                    feedbackIcon.innerHTML = `<svg class="w-5 h-5 text-rose-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" /></svg>`;
+                } else if (type === 'warning') {
+                    feedbackBanner.classList.add('bg-amber-950/40', 'border-amber-500/40', 'text-amber-200');
+                    feedbackIcon.innerHTML = `<svg class="w-5 h-5 text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" /></svg>`;
+                } else {
+                    feedbackBanner.classList.add('bg-indigo-950/40', 'border-indigo-500/40', 'text-indigo-200');
+                    feedbackIcon.innerHTML = `<svg class="w-5 h-5 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z" /></svg>`;
+                }
+
+                feedbackTitle.textContent = title;
+                feedbackMessage.textContent = message;
+
+                if (originalUrl) {
+                    const extLink = document.createElement('a');
+                    extLink.href = originalUrl;
+                    extLink.target = '_blank';
+                    extLink.rel = 'noopener noreferrer';
+                    extLink.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 text-xs font-medium text-white transition-colors';
+                    extLink.innerHTML = `<span>Open Original Link in New Tab</span><svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" /></svg>`;
+                    feedbackActions.appendChild(extLink);
+                }
+            }
+
+            function hideFeedback() {
+                feedbackBanner.classList.add('hidden');
+            }
+
+            dismissFeedbackBtn.addEventListener('click', hideFeedback);
+
+            // --- URL Parser & Engine Detection ---
+            function parseVideoUrl(rawInput) {
+                let trimmed = rawInput.trim();
+                if (!trimmed) return null;
+
+                // Prepend https:// if user omitted protocol
+                if (!/^https?:\/\//i.test(trimmed)) {
+                    trimmed = 'https://' + trimmed;
+                }
+
+                let urlObj;
+                try {
+                    urlObj = new URL(trimmed);
+                } catch (e) {
+                    return { error: 'Invalid URL format. Please enter a complete web address starting with http:// or https://.' };
+                }
+
+                const host = urlObj.hostname.replace(/^www\./i, '').toLowerCase();
+                const pathname = urlObj.pathname;
+
+                // 1. YouTube Detection (watch?v=, youtu.be/, /shorts/, /embed/, /live/)
+                if (host === 'youtube.com' || host === 'm.youtube.com' || host === 'youtu.be' || host === 'youtube-nocookie.com') {
+                    let videoId = null;
+
+                    if (host === 'youtu.be') {
+                        videoId = pathname.split('/').filter(Boolean)[0];
+                    } else if (pathname.startsWith('/watch')) {
+                        videoId = urlObj.searchParams.get('v');
+                    } else if (pathname.startsWith('/shorts/')) {
+                        videoId = pathname.split('/shorts/')[1]?.split('/')[0];
+                    } else if (pathname.startsWith('/embed/')) {
+                        videoId = pathname.split('/embed/')[1]?.split('/')[0];
+                    } else if (pathname.startsWith('/live/')) {
+                        videoId = pathname.split('/live/')[1]?.split('/')[0];
+                    }
+
+                    if (!videoId) {
+                        return { error: 'Could not extract a valid YouTube Video ID from that link.' };
+                    }
+
+                    // Preserve optional start timestamp (?t= or ?start=)
+                    const startParam = urlObj.searchParams.get('t') || urlObj.searchParams.get('start');
+                    const startSeconds = startParam ? parseInt(startParam.replace(/\D/g, ''), 10) : 0;
+
+                    return {
+                        type: 'youtube',
+                        badge: 'YOUTUBE',
+                        videoId,
+                        embedUrl: `https://www.youtube.com/embed/${encodeURIComponent(videoId)}?autoplay=1&rel=0&modestbranding=1${startSeconds > 0 ? `&start=${startSeconds}` : ''}`,
+                        originalUrl: trimmed,
+                        defaultTitle: `YouTube Video (${videoId})`
+                    };
+                }
+
+                // 2. Vimeo Detection (vimeo.com/123456789, player.vimeo.com/video/123456789)
+                if (host === 'vimeo.com' || host === 'player.vimeo.com') {
+                    const match = pathname.match(/(?:\/video\/|\/)(\d+)/);
+                    if (!match || !match[1]) {
+                        return { error: 'Could not extract a valid Vimeo Video ID from that link.' };
+                    }
+                    const videoId = match[1];
+                    return {
+                        type: 'vimeo',
+                        badge: 'VIMEO',
+                        videoId,
+                        embedUrl: `https://player.vimeo.com/video/${encodeURIComponent(videoId)}?autoplay=1`,
+                        originalUrl: trimmed,
+                        defaultTitle: `Vimeo Video (${videoId})`
+                    };
+                }
+
+                // 3. HLS Stream (.m3u8) Detection
+                if (/\.m3u8(\?.*)?$/i.test(pathname + urlObj.search)) {
+                    const filename = pathname.split('/').pop() || 'HLS Stream';
+                    return {
+                        type: 'hls',
+                        badge: 'HLS STREAM',
+                        streamUrl: trimmed,
+                        originalUrl: trimmed,
+                        defaultTitle: decodeURIComponent(filename)
+                    };
+                }
+
+                // 4. Direct HTML5 Media (.mp4, .webm, .ogg, .ogv, .mov) or fallback direct stream
+                const filename = pathname.split('/').filter(Boolean).pop() || urlObj.hostname;
+                const extMatch = pathname.match(/\.([a-z0-9]+)$/i);
+                const ext = extMatch ? extMatch[1].toUpperCase() : 'DIRECT VIDEO';
+
+                return {
+                    type: 'native',
+                    badge: ext,
+                    streamUrl: trimmed,
+                    originalUrl: trimmed,
+                    defaultTitle: decodeURIComponent(filename)
+                };
+            }
+
+            // --- Reset Active Player Engines ---
+            function teardownPlayer() {
+                if (hlsInstance) {
+                    hlsInstance.destroy();
+                    hlsInstance = null;
+                }
+
+                nativeVideo.pause();
+                nativeVideo.removeAttribute('src');
+                nativeVideo.load();
+                nativeVideo.classList.add('hidden');
+
+                embedContainer.innerHTML = '';
+                embedContainer.classList.add('hidden');
+
+                standbyOverlay.classList.add('hidden');
+                loadingOverlay.classList.add('hidden');
+            }
+
+            // --- Main Playback Loader ---
+            function loadVideo(rawUrl, customTitle = null) {
+                hideFeedback();
+                const parsed = parseVideoUrl(rawUrl);
+
+                if (!parsed) {
+                    showFeedback('warning', 'Empty URL', 'Please paste a video link or select one of the quick test presets.');
+                    return;
+                }
+
+                if (parsed.error) {
+                    showFeedback('error', 'Unrecognized Video Link', parsed.error, rawUrl);
+                    return;
+                }
+
+                teardownPlayer();
+                currentStream = {
+                    ...parsed,
+                    title: customTitle || parsed.defaultTitle
+                };
+
+                urlInput.value = parsed.originalUrl;
+                toggleClearInputButton();
+
+                // Update UI Controls Panel
+                controlsPanel.classList.remove('hidden');
+                activeEngineBadge.textContent = parsed.badge;
+                activeSourceLabel.textContent = currentStream.title;
+
+                const isNativeEngine = parsed.type === 'native' || parsed.type === 'hls';
+                nativeScrubberRow.classList.toggle('hidden', !isNativeEngine);
+                nativeControlsLeft.classList.toggle('hidden', !isNativeEngine);
+                nativeControlsRight.classList.toggle('hidden', !isNativeEngine);
+
+                // Reset native control states
+                if (isNativeEngine) {
+                    nativeVideo.playbackRate = parseFloat(speedSelect.value) || 1;
+                    seekSlider.value = 0;
+                    timeCurrent.textContent = '00:00';
+                    timeDuration.textContent = '00:00';
+                }
+
+                // Route to appropriate player engine
+                if (parsed.type === 'youtube' || parsed.type === 'vimeo') {
+                    renderIframeEmbed(parsed);
+                } else if (parsed.type === 'hls') {
+                    renderHlsStream(parsed);
+                } else {
+                    renderNativeStream(parsed);
+                }
+
+                // Save to localStorage watch history
+                saveToHistory(currentStream);
+            }
+
+            // --- Engine 1: YouTube / Vimeo Iframe Embed ---
+            function renderIframeEmbed(parsed) {
+                embedContainer.classList.remove('hidden');
+                const iframe = document.createElement('iframe');
+                iframe.src = parsed.embedUrl;
+                iframe.className = 'w-full h-full border-0';
+                iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+                iframe.allowFullscreen = true;
+                iframe.referrerPolicy = 'strict-origin-when-cross-origin';
+                embedContainer.appendChild(iframe);
+
+                if (parsed.type === 'youtube') {
+                    showFeedback(
+                        'info',
+                        'YouTube Embed Active',
+                        'If the video displays "Video unavailable" or "Playback on other websites has been disabled by the video owner", the uploader has restricted external embedding.',
+                        parsed.originalUrl
+                    );
+                }
+            }
+
+            // --- Engine 2: HLS (.m3u8) via hls.js ---
+            function renderHlsStream(parsed) {
+                loadingOverlay.classList.remove('hidden');
+                loadingText.textContent = 'Loading adaptive HLS manifest (.m3u8)...';
+                nativeVideo.classList.remove('hidden');
+
+                if (window.Hls && Hls.isSupported()) {
+                    hlsInstance = new Hls({
+                        enableWorker: true,
+                        lowLatencyMode: true
+                    });
+
+                    hlsInstance.loadSource(parsed.streamUrl);
+                    hlsInstance.attachMedia(nativeVideo);
+
+                    hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => {
+                        loadingOverlay.classList.add('hidden');
+                        nativeVideo.play().catch(() => {
+                            showFeedback('info', 'Autoplay Paused by Browser', 'Click the Play button below to start the stream.');
+                        });
+                    });
+
+                    hlsInstance.on(Hls.Events.ERROR, (event, data) => {
+                        if (data.fatal) {
+                            loadingOverlay.classList.add('hidden');
+                            let reason = 'The HLS stream could not be loaded.';
+                            if (data.details === 'manifestLoadError' || data.response?.code === 0) {
+                                reason = 'Blocked by CORS policy or unreachable server. Many private CDN streams restrict playback from third-party web origins.';
+                            } else if (data.response?.code === 403 || data.response?.code === 401) {
+                                reason = `Access Denied (HTTP ${data.response.code}). This stream requires authentication tokens or signed cookies.`;
+                            } else if (data.response?.code === 404) {
+                                reason = 'Stream manifest not found (HTTP 404). The link may have expired.';
+                            }
+                            showFeedback('error', 'HLS Stream Playback Error', reason, parsed.originalUrl);
+                            hlsInstance.destroy();
+                        }
+                    });
+                } else if (nativeVideo.canPlayType('application/vnd.apple.mpegurl')) {
+                    // Native Safari HLS support
+                    nativeVideo.src = parsed.streamUrl;
+                    nativeVideo.addEventListener('loadedmetadata', () => {
+                        loadingOverlay.classList.add('hidden');
+                        nativeVideo.play().catch(() => {});
+                    }, { once: true });
+                } else {
+                    loadingOverlay.classList.add('hidden');
+                    showFeedback('error', 'HLS Not Supported', 'Your browser does not support MediaSource Extensions required for .m3u8 playback.');
+                }
+            }
+
+            // --- Engine 3: Direct HTML5 Video (MP4, WebM, OGG) ---
+            function renderNativeStream(parsed) {
+                loadingOverlay.classList.remove('hidden');
+                loadingText.textContent = 'Buffering direct media stream...';
+                nativeVideo.classList.remove('hidden');
+
+                // First attempt with crossOrigin="anonymous" for clean canvas/PiP support;
+                // fallback without crossOrigin if remote server lacks CORS headers for media tags.
+                nativeVideo.crossOrigin = 'anonymous';
+                nativeVideo.src = parsed.streamUrl;
+
+                const onLoaded = () => {
+                    loadingOverlay.classList.add('hidden');
+                    nativeVideo.play().catch(() => {
+                        showFeedback('info', 'Click Play to Start', 'Your browser prevented automatic playback with sound.');
+                    });
+                };
+
+                const onErrorRetryWithoutCors = () => {
+                    nativeVideo.removeAttribute('crossorigin');
+                    nativeVideo.src = parsed.streamUrl;
+                    nativeVideo.load();
+
+                    nativeVideo.addEventListener('loadedmetadata', onLoaded, { once: true });
+                    nativeVideo.addEventListener('error', () => {
+                        loadingOverlay.classList.add('hidden');
+                        showFeedback(
+                            'error',
+                            'Unable to Play Media URL',
+                            'The link could not be decoded. Either the URL points to a webpage rather than a direct video file, the server blocks hotlinking/CORS, or the video codec is unsupported.',
+                            parsed.originalUrl
+                        );
+                    }, { once: true });
+                };
+
+                nativeVideo.addEventListener('loadedmetadata', onLoaded, { once: true });
+                nativeVideo.addEventListener('error', onErrorRetryWithoutCors, { once: true });
+            }
+
+            // --- Native Video Custom Controls Wiring ---
+            function syncPlayPauseIcon() {
+                if (nativeVideo.paused) {
+                    iconPlay.classList.remove('hidden');
+                    iconPause.classList.add('hidden');
+                } else {
+                    iconPlay.classList.add('hidden');
+                    iconPause.classList.remove('hidden');
+                }
+            }
+
+            function syncMuteIcon() {
+                if (nativeVideo.muted || nativeVideo.volume === 0) {
+                    iconVolHigh.classList.add('hidden');
+                    iconVolMute.classList.remove('hidden');
+                } else {
+                    iconVolHigh.classList.remove('hidden');
+                    iconVolMute.classList.add('hidden');
+                }
+            }
+
+            btnPlayPause.addEventListener('click', () => {
+                if (nativeVideo.paused) {
+                    nativeVideo.play().catch(() => {});
+                } else {
+                    nativeVideo.pause();
+                }
+            });
+
+            nativeVideo.addEventListener('click', () => {
+                if (nativeVideo.paused) {
+                    nativeVideo.play().catch(() => {});
+                } else {
+                    nativeVideo.pause();
+                }
+            });
+
+            nativeVideo.addEventListener('play', syncPlayPauseIcon);
+            nativeVideo.addEventListener('pause', syncPlayPauseIcon);
+
+            btnMute.addEventListener('click', () => {
+                nativeVideo.muted = !nativeVideo.muted;
+                syncMuteIcon();
+            });
+
+            volumeSlider.addEventListener('input', (e) => {
+                nativeVideo.volume = parseFloat(e.target.value);
+                nativeVideo.muted = nativeVideo.volume === 0;
+                syncMuteIcon();
+            });
+
+            nativeVideo.addEventListener('timeupdate', () => {
+                if (isSeeking || !Number.isFinite(nativeVideo.duration)) return;
+                const percent = (nativeVideo.currentTime / nativeVideo.duration) * 100;
+                seekSlider.value = percent || 0;
+                timeCurrent.textContent = formatTime(nativeVideo.currentTime);
+                timeDuration.textContent = formatTime(nativeVideo.duration);
+            });
+
+            nativeVideo.addEventListener('loadedmetadata', () => {
+                timeDuration.textContent = formatTime(nativeVideo.duration);
+            });
+
+            seekSlider.addEventListener('mousedown', () => { isSeeking = true; });
+            seekSlider.addEventListener('touchstart', () => { isSeeking = true; }, { passive: true });
+
+            seekSlider.addEventListener('input', (e) => {
+                if (!Number.isFinite(nativeVideo.duration)) return;
+                const targetTime = (parseFloat(e.target.value) / 100) * nativeVideo.duration;
+                timeCurrent.textContent = formatTime(targetTime);
+            });
+
+            const finishSeek = () => {
+                if (!isSeeking) return;
+                isSeeking = false;
+                if (Number.isFinite(nativeVideo.duration)) {
+                    nativeVideo.currentTime = (parseFloat(seekSlider.value) / 100) * nativeVideo.duration;
+                }
+            };
+
+            seekSlider.addEventListener('mouseup', finishSeek);
+            seekSlider.addEventListener('touchend', finishSeek);
+
+            // Playback Speed (0.5x - 2.0x)
+            speedSelect.addEventListener('change', (e) => {
+                nativeVideo.playbackRate = parseFloat(e.target.value);
+                showToast(`Playback speed: ${e.target.value}x`);
+            });
+
+            // Loop Toggle
+            btnLoop.addEventListener('click', () => {
+                nativeVideo.loop = !nativeVideo.loop;
+                if (nativeVideo.loop) {
+                    btnLoop.classList.add('bg-indigo-600/20', 'border-indigo-500/50', 'text-indigo-300');
+                    btnLoop.classList.remove('bg-theater-elevated', 'text-zinc-300');
+                    showToast('Loop enabled');
+                } else {
+                    btnLoop.classList.remove('bg-indigo-600/20', 'border-indigo-500/50', 'text-indigo-300');
+                    btnLoop.classList.add('bg-theater-elevated', 'text-zinc-300');
+                    showToast('Loop disabled');
+                }
+            });
+
+            // Picture-in-Picture
+            btnPip.addEventListener('click', async () => {
+                try {
+                    if (document.pictureInPictureElement) {
+                        await document.exitPictureInPicture();
+                    } else if (document.pictureInPictureEnabled && !nativeVideo.classList.contains('hidden')) {
+                        await nativeVideo.requestPictureInPicture();
+                    } else {
+                        showToast('Picture-in-Picture unavailable for this media');
+                    }
+                } catch (err) {
+                    showToast('Could not enter Picture-in-Picture mode');
+                }
+            });
+
+            // Copy Active URL
+            btnCopyUrl.addEventListener('click', () => {
+                if (currentStream?.originalUrl) {
+                    copyTextToClipboard(currentStream.originalUrl);
+                }
+            });
+
+            // Fullscreen Toggle
+            btnFullscreen.addEventListener('click', () => {
+                if (!document.fullscreenElement) {
+                    playerShell.requestFullscreen().catch(() => {
+                        showToast('Fullscreen blocked by browser');
+                    });
+                } else {
+                    document.exitFullscreen().catch(() => {});
+                }
+            });
+
+            // Keyboard Shortcuts (when not typing in URL input)
+            document.addEventListener('keydown', (e) => {
+                if (document.activeElement === urlInput || document.activeElement === speedSelect) return;
+                if (!currentStream) return;
+
+                const isNative = currentStream.type === 'native' || currentStream.type === 'hls';
+                if (e.code === 'Space' && isNative) {
+                    e.preventDefault();
+                    btnPlayPause.click();
+                } else if (e.key.toLowerCase() === 'm' && isNative) {
+                    btnMute.click();
+                } else if (e.key.toLowerCase() === 'f') {
+                    btnFullscreen.click();
+                }
+            });
+
+            // --- Input Bar & Preset Event Listeners ---
+            function toggleClearInputButton() {
+                if (urlInput.value.trim().length > 0) {
+                    clearInputBtn.classList.remove('hidden');
+                    pasteBtn.classList.add('hidden');
+                } else {
+                    clearInputBtn.classList.add('hidden');
+                    pasteBtn.classList.remove('hidden');
+                }
+            }
+
+            urlInput.addEventListener('input', toggleClearInputButton);
+
+            clearInputBtn.addEventListener('click', () => {
+                urlInput.value = '';
+                toggleClearInputButton();
+                urlInput.focus();
+            });
+
+            pasteBtn.addEventListener('click', async () => {
+                try {
+                    if (navigator.clipboard && navigator.clipboard.readText) {
+                        const clipText = await navigator.clipboard.readText();
+                        if (clipText) {
+                            urlInput.value = clipText.trim();
+                            toggleClearInputButton();
+                            loadVideo(urlInput.value);
+                            return;
+                        }
+                    }
+                } catch (err) {
+                    // Fallback if clipboard permission is restricted in iframe
+                }
+                urlInput.focus();
+                showToast('Press Ctrl+V / Cmd+V to paste your link');
+            });
+
+            urlForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                loadVideo(urlInput.value);
+            });
+
+            presetBtns.forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const presetUrl = btn.getAttribute('data-preset-url');
+                    const presetTitle = btn.getAttribute('data-preset-title');
+                    loadVideo(presetUrl, presetTitle);
+                });
+            });
+
+            // --- Watch History (localStorage) ---
+            function getHistory() {
+                try {
+                    const raw = localStorage.getItem(STORAGE_KEY);
+                    return raw ? JSON.parse(raw) : [];
+                } catch (e) {
+                    return [];
+                }
+            }
+
+            function saveToHistory(streamItem) {
+                try {
+                    let items = getHistory();
+                    // Deduplicate by originalUrl
+                    items = items.filter((item) => item.originalUrl !== streamItem.originalUrl);
+                    items.unshift({
+                        originalUrl: streamItem.originalUrl,
+                        title: streamItem.title,
+                        badge: streamItem.badge,
+                        timestamp: Date.now()
+                    });
+                    if (items.length > MAX_HISTORY_ITEMS) {
+                        items = items.slice(0, MAX_HISTORY_ITEMS);
+                    }
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+                    renderHistory();
+                } catch (e) {
+                    // Ignore storage quota errors
+                }
+            }
+
+            function removeHistoryItem(urlToRemove) {
+                try {
+                    const items = getHistory().filter((item) => item.originalUrl !== urlToRemove);
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+                    renderHistory();
+                } catch (e) {}
+            }
+
+            clearHistoryBtn.addEventListener('click', () => {
+                try {
+                    localStorage.removeItem(STORAGE_KEY);
+                    renderHistory();
+                    showToast('Watch history cleared');
+                } catch (e) {}
+            });
+
+            function timeAgo(ts) {
+                const diffSecs = Math.floor((Date.now() - ts) / 1000);
+                if (diffSecs < 60) return 'Just now';
+                const diffMins = Math.floor(diffSecs / 60);
+                if (diffMins < 60) return `${diffMins}m ago`;
+                const diffHrs = Math.floor(diffMins / 60);
+                if (diffHrs < 24) return `${diffHrs}h ago`;
+                return `${Math.floor(diffHrs / 24)}d ago`;
+            }
+
+            function renderHistory() {
+                const items = getHistory();
+                historyCount.textContent = items.length;
+
+                if (items.length === 0) {
+                    historyList.innerHTML = '';
+                    historyEmpty.classList.remove('hidden');
+                    clearHistoryBtn.classList.add('hidden');
+                    return;
+                }
+
+                historyEmpty.classList.add('hidden');
+                clearHistoryBtn.classList.remove('hidden');
+                historyList.innerHTML = '';
+
+                items.forEach((item) => {
+                    const card = document.createElement('div');
+                    card.className = 'group relative rounded-xl bg-theater-surface hover:bg-theater-elevated border border-theater-border hover:border-indigo-500/40 p-3.5 transition-all cursor-pointer flex flex-col justify-between gap-2';
+
+                    card.innerHTML = `
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="px-2 py-0.5 rounded-md text-[10px] font-mono font-semibold bg-indigo-500/15 text-indigo-300 border border-indigo-500/25">
+                                ${escapeHtml(item.badge)}
+                            </span>
+                            <div class="flex items-center gap-1.5">
+                                <span class="text-[11px] text-zinc-500">${timeAgo(item.timestamp)}</span>
+                                <button type="button" class="delete-item-btn opacity-0 group-hover:opacity-100 p-1 rounded-md text-zinc-400 hover:text-rose-400 hover:bg-white/5 transition-all" title="Remove from history">
+                                    <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="space-y-0.5 min-w-0">
+                            <h3 class="text-xs sm:text-sm font-medium text-zinc-100 group-hover:text-indigo-300 truncate transition-colors">
+                                ${escapeHtml(item.title)}
+                            </h3>
+                            <p class="text-[11px] font-mono text-zinc-500 truncate">
+                                ${escapeHtml(item.originalUrl)}
+                            </p>
+                        </div>
+                    `;
+
+                    // Replay on card click
+                    card.addEventListener('click', (e) => {
+                        if (e.target.closest('.delete-item-btn')) return;
+                        loadVideo(item.originalUrl, item.title);
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                    });
+
+                    // Delete individual item
+                    const delBtn = card.querySelector('.delete-item-btn');
+                    delBtn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        removeHistoryItem(item.originalUrl);
+                    });
+
+                    historyList.appendChild(card);
+                });
+            }
+
+            function escapeHtml(str) {
+                const div = document.createElement('div');
+                div.textContent = str;
+                return div.innerHTML;
+            }
+
+            // Initialize history on load
+            renderHistory();
+        })();
+    </script>
+</body>
+</html>

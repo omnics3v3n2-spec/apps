@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccessibilityNew
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Build
 import androidx.compose.material.icons.rounded.CloudDone
 import androidx.compose.material.icons.rounded.CloudOff
@@ -80,6 +81,7 @@ import com.example.ui.components.AiTaskBanner
 import com.example.ui.components.TelemetryPill
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.LocalTrustColors
+import com.example.viewmodel.AuditTriageScope
 import com.example.viewmodel.TrustAgentViewModel
 import kotlin.math.roundToInt
 
@@ -88,7 +90,8 @@ enum class ConsoleTab(val label: String, val icon: ImageVector, val testTag: Str
     ENDPOINTS("Endpoints", Icons.Rounded.Public, "nav_endpoints"),
     REMEDIATE("Remediate", Icons.Rounded.Build, "nav_remediate"),
     LEDGER("Ledger", Icons.Rounded.HistoryEdu, "nav_ledger"),
-    ISLAND("Island", Icons.Rounded.Landscape, "nav_island")
+    ISLAND("Island", Icons.Rounded.Landscape, "nav_island"),
+    LLM_HUB("LLM Hub", Icons.Rounded.AutoAwesome, "nav_llm_hub")
 }
 
 @Composable
@@ -391,6 +394,10 @@ fun TrustConsoleShell(
                                             sentinelInitialTab = SentinelSubTab.GEOFENCE
                                             showSentinel = true
                                         },
+                                        onQuickAuditTriage = {
+                                            viewModel.runAuditLogAiAnalysis(AuditTriageScope.ALL_EVENTS)
+                                            currentTab = ConsoleTab.LEDGER
+                                        },
                                         onNotifyBiometricResult = viewModel::notifySignedExportAction
                                     )
 
@@ -428,10 +435,14 @@ fun TrustConsoleShell(
                                         onAnalyzeAuditLogs = { scope -> viewModel.runAuditLogAiAnalysis(scope) },
                                         onTriageFlaggedReceipt = viewModel::triageFlaggedWalReceipt,
                                         onTriageFlaggedLedgerEntry = viewModel::triageFlaggedLedgerEntry,
+                                        onQuickInstallRecommendation = viewModel::quickInstallAuditRecommendation,
+                                        onQuickInstallAllRecommendations = viewModel::quickInstallAllAuditRecommendations,
                                         onCreateConcernFromRecommendation = viewModel::createConcernFromAuditRecommendation,
                                         onSealAuditAiReport = viewModel::sealAuditAiReportToLedger,
                                         onClearAuditAiError = viewModel::clearAuditAiError,
-                                        onDismissAuditAiReport = viewModel::dismissAuditAiReport
+                                        onDismissAuditAiReport = viewModel::dismissAuditAiReport,
+                                         onExportGovernanceReport = viewModel::generateGovernanceReport,
+                                         onDismissGovernanceExport = viewModel::dismissGovernanceExport
                                     )
 
                                     ConsoleTab.ISLAND -> IslandSimTab(
@@ -446,6 +457,10 @@ fun TrustConsoleShell(
                                         onGenerateWarRoomScenario = viewModel::generateWarRoomScenario,
                                         onDismissWarRoomScenario = viewModel::dismissWarRoomScenario
                                     )
+
+                                     ConsoleTab.LLM_HUB -> LlmHubTab(
+                                         uiState = uiState
+                                     )
                                 }
                             }
                         }

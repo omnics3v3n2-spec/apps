@@ -12,12 +12,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.credentials.CredentialManager
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.data.firebase.configureAppCheck
+import com.example.data.firebase.createOptionalCredentialManager
+import com.example.data.firebase.optionalFirebaseAuth
 import com.example.data.firebase.performSignOut
 import com.example.data.prefs.ConsolePreferences
 import com.example.data.prefs.ConsolePreferencesRepository
@@ -35,9 +36,7 @@ import com.example.ui.screens.SettingsDialog
 import com.example.ui.screens.TrustConsoleShell
 import com.example.ui.theme.FairchildTrustTheme
 import com.example.viewmodel.TrustAgentViewModel
-import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.auth.auth
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -56,18 +55,24 @@ class MainActivity : ComponentActivity() {
                 initialValue = ConsolePreferences()
             )
             val scope = rememberCoroutineScope()
-            val credentialManager = remember { CredentialManager.create(this@MainActivity) }
+            val credentialManager = remember { createOptionalCredentialManager(this@MainActivity) }
+            val firebaseAuth = remember { optionalFirebaseAuth(appContext) }
 
-            var currentUser by remember { mutableStateOf(Firebase.auth.currentUser) }
+            var currentUser by remember { mutableStateOf(firebaseAuth?.currentUser) }
             var showSettingsDialog by remember { mutableStateOf(false) }
 
-            DisposableEffect(Unit) {
-                val listener = FirebaseAuth.AuthStateListener { auth ->
-                    currentUser = auth.currentUser
-                }
-                Firebase.auth.addAuthStateListener(listener)
-                onDispose {
-                    Firebase.auth.removeAuthStateListener(listener)
+            DisposableEffect(firebaseAuth) {
+                val auth = firebaseAuth
+                if (auth == null) {
+                    onDispose {}
+                } else {
+                    val listener = FirebaseAuth.AuthStateListener { state ->
+                        currentUser = state.currentUser
+                    }
+                    auth.addAuthStateListener(listener)
+                    onDispose {
+                        auth.removeAuthStateListener(listener)
+                    }
                 }
             }
 
@@ -168,7 +173,7 @@ class MainActivity : ComponentActivity() {
                                 onSignOut = if (currentUser != null) {
                                     {
                                         showSettingsDialog = false
-                                        performSignOut(credentialManager, scope) {
+                                        performSignOut(appContext, credentialManager, scope) {
                                             currentUser = null
                                         }
                                     }
@@ -182,7 +187,7 @@ class MainActivity : ComponentActivity() {
                     if (activeUser == null) {
                         AuthScreen(
                             onAuthSuccess = {
-                                currentUser = Firebase.auth.currentUser
+                                currentUser = firebaseAuth?.currentUser
                             },
                             onEnableOfflineMockMode = {
                                 scope.launch { prefsRepository.setOfflineMockMode(true) }
@@ -281,7 +286,7 @@ class MainActivity : ComponentActivity() {
                                     },
                                     onSignOut = {
                                         showSettingsDialog = false
-                                        performSignOut(credentialManager, scope) {
+                                        performSignOut(appContext, credentialManager, scope) {
                                             currentUser = null
                                         }
                                     },

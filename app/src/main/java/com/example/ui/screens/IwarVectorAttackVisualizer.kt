@@ -31,7 +31,7 @@ import androidx.compose.material.icons.rounded.Radar
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.SkipNext
-import androidx.compose.material.icons.rounded.TrendingUp
+import androidx.compose.material.icons.automirrored.rounded.TrendingUp
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
@@ -431,7 +431,7 @@ internal fun IwarVectorAttackVisualizerSection(
                 ) {
                     VectorTacticalTool.entries.forEach { tool ->
                         val icon = when (tool) {
-                            VectorTacticalTool.DEPLOY_EXPANSION -> Icons.Rounded.TrendingUp
+                            VectorTacticalTool.DEPLOY_EXPANSION -> Icons.AutoMirrored.Rounded.TrendingUp
                             VectorTacticalTool.LAUNCH_ATTACK -> Icons.Rounded.GppMaybe
                             VectorTacticalTool.FORTIFY_BASTION -> Icons.Rounded.Shield
                         }

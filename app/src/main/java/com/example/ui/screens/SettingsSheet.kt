@@ -13,11 +13,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.CloudDone
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.Fingerprint
 import androidx.compose.material.icons.rounded.LocationOff
-import androidx.compose.material.icons.rounded.Logout
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material3.AlertDialog
@@ -290,6 +290,19 @@ fun SettingsDialog(
                     )
                 }
 
+                Surface(
+                    shape = MaterialTheme.shapes.small,
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    border = BorderStroke(1.dp, trustColors.hairline)
+                ) {
+                    Text(
+                        text = "Caveat: Live GPS location, Biometric hardware, Google Sign-In, Firestore sync, and Firebase AI Logic are optional. Devices without Play Services, GPS, or biometrics can use simulated polygons, operator confirmation, and Offline Mock Mode.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(10.dp)
+                    )
+                }
+
                 if (signedInEmail != null && onSignOut != null) {
                     HorizontalDivider(color = trustColors.hairline)
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -316,7 +329,7 @@ fun SettingsDialog(
                             ),
                             border = BorderStroke(1.dp, trustColors.tamper.copy(alpha = 0.6f))
                         ) {
-                            Icon(Icons.Rounded.Logout, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Icon(Icons.AutoMirrored.Rounded.Logout, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(6.dp))
                             Text(stringResource(R.string.action_sign_out))
                         }

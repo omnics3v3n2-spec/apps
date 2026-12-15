@@ -1,13 +1,13 @@
 <resources>
-    <string name="app_name">Fairchild Protiot</string>
-    <string name="console_brand_header">FAIRCHILD // PROTIOT</string>
-    <string name="console_subtitle">Sovereign Security Governance &amp; Protiot Console</string>
+    <string name="app_name">ADOnAI Trust Console</string>
+    <string name="console_brand_header">ADOnAI // TRUST CONSOLE</string>
+    <string name="console_subtitle">Sovereign Security Governance &amp; Threat Vector Console</string>
     <string name="nav_gates">Gates</string>
     <string name="nav_endpoints">Endpoints</string>
     <string name="nav_remediate">Remediate</string>
     <string name="nav_ledger">Ledger</string>
     <string name="action_sign_in_google">Sign in with Google</string>
-    <string name="action_enter_offline_mock">Launch Offline Mock Mode (Zero API)</string>
+    <string name="action_enter_offline_mock">Launch On-Device Local AI Mode (Zero Fee)</string>
     <string name="action_settings">Console Settings</string>
     <string name="action_verify_chain">Verify Chain</string>
     <string name="action_probe_now">Probe Now</string>
@@ -18,10 +18,10 @@
     <string name="action_generate_playbook">Generate AI Playbook</string>
     <string name="action_kill_switch">Emergency Kill-Switch</string>
     <string name="action_sign_out">Sign Out</string>
-    <string name="mode_offline_mock_badge">OFFLINE MOCK • ZERO API</string>
+    <string name="mode_offline_mock_badge">ON-DEVICE LOCAL AI • ZERO FEE</string>
     <string name="mode_live_cloud_badge">LIVE CLOUD • HYBRID SYNC</string>
-    <string name="settings_offline_mock_title">Offline Mock Mode (Local JSON)</string>
-    <string name="settings_offline_mock_desc">Use predefined local JSON data for all trustgates, probes, and AI triage. Completely avoids live Firebase, Gemini, and network API calls.</string>
+    <string name="settings_offline_mock_title">On-Device Local AI (Zero-Fee Client-Side)</string>
+    <string name="settings_offline_mock_desc">Execute AI triage, security analysis, and trustgate evaluations locally using lightweight on-device models and rules. Completely avoids external API usage fees.</string>
     <string name="settings_strict_ai_title">Strict Moderated AI Init</string>
     <string name="settings_strict_ai_desc">Require an Approved AI pre-flight verdict before launching endpoints inside the in-app sandbox.</string>
     <string name="settings_theme_title">Console Visual Theme</string>
